@@ -1,17 +1,26 @@
 import React, { useState } from 'react';
 import { SafeAreaView, View, Text, TextInput, Button, FlatList, Pressable, StyleSheet } from 'react-native';
-import { useTask } from '@/hooks/task/useTask';
+import { useTask } from '@/hooks/database/useTask';
+import { Task, TaskPriorityType, TaskStatusType } from '@/domain/entities/Task.entity';
 
 export default function TaskDemo() {
-  const { items, add, toggle, remove } = useTask();
+  const { items, create, update, remove } = useTask();
   const [title, setTitle] = useState('');
 
   const onAdd = async () => {
     const t = title.trim();
     if (!t) return;
-    await add(t);
+    await create({ title, status: TaskStatusType.pending, priority: TaskPriorityType.medium, });
     setTitle('');
   };
+
+  const onToggle = async (item: Task) => {
+
+    await update(item.id, {
+      ...item,
+      status: item.status === TaskStatusType.completed ? TaskStatusType.pending : TaskStatusType.completed
+    })
+  }
 
   return (
     <View style={s.container}>
@@ -36,9 +45,9 @@ export default function TaskDemo() {
         renderItem={({ item }) => (
           <View style={s.item}>
             <Pressable onPress={async () => {
-              await toggle(item.id, !(item.status === 'completed'))
+              await onToggle(item)
             }} style={s.checkbox}>
-              <Text style={s.checkboxTxt}>{item.status === 'completed' ? '✔' : ''}</Text>
+              <Text style={s.checkboxTxt}>{item.status === TaskStatusType.completed ? '✔' : ''}</Text>
             </Pressable>
 
             <Text style={[s.title, item.status && s.done]} numberOfLines={1}>

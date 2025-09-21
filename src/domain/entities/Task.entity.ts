@@ -1,1 +1,51 @@
-export type Task = { id: string; title: string; status: 'pending' | 'completed'; updatedAt: number };
+export enum TaskStatusType {
+  pending = 'pending',
+  completed = 'completed',
+  overdue = 'overdue'
+}
+
+export enum TaskPriorityType {
+  low = 'low',
+  medium = 'medium',
+  high = 'high'
+}
+
+export enum EventRepeatType {
+  none = 'none',
+  daily = 'daily',
+  weekly = 'weekly',
+  monthly = 'monthly',
+  yearly = 'yearly'
+}
+
+export type Task = {
+  id: string; 
+  title: string;
+  description: string;
+  status: TaskStatusType;
+  priority: TaskPriorityType;
+  updatedAt: number;
+
+  taskEvents: TaskEvent[]
+};
+
+export type TaskEvent = {
+  id: string;
+  taskId: string;
+  startTime: number;
+  endTime: number;
+  repeatType: EventRepeatType;
+  repeatDays: number[];
+  updatedAt: number;
+}
+
+export type TaskInput = {
+  title: string;
+  description?: string;
+  status: TaskStatusType;
+  priority: TaskPriorityType;
+  startTime?: number;
+  endTime?: number;
+  repeatType?: EventRepeatType;
+  repeatDays?: number[];
+}

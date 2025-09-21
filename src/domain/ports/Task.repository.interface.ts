@@ -1,8 +1,8 @@
-import { Task } from '../entities/Task.entity';
+import { Task, TaskInput } from '../entities/Task.entity';
 export interface ITaskRepository {
   observeAll?(): any;
   list(): Promise<Task[]>;
-  add(title: string): Promise<string>;
-  toggle(id: string, done: boolean): Promise<void>;
-  remove(id: string): Promise<void>;
+  create(input: TaskInput): Promise<{ taskId: string, eventId: string }>;
+  update(id: string, input: TaskInput): Promise<{ taskId: string, eventId: string }>;
+  delete(id: string): Promise<void>;
 }
