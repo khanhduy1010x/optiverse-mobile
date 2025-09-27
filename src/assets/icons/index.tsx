@@ -41,6 +41,7 @@ import message from './message.svg';
 import moreHoriz from './more horiz.svg';
 import moreVert from './more-vert.svg';
 import note from './note.svg';
+import noteFile from './noteFile.svg';
 import notification from './notification.svg';
 import openInNew from './open-in-new.svg';
 import repeat from './repeat.svg';
@@ -110,6 +111,7 @@ export const ICONS = {
   moreHoriz: moreHoriz,
   moreVert: moreVert,
   note: note,
+  noteFile: noteFile,
   notification: notification,
   openInNew: openInNew,
   repeat: repeat,
