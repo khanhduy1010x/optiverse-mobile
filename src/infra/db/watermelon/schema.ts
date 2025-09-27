@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 1,
+  version: 2,
   tables: [
     tableSchema({
       name: 'tasks',
@@ -23,6 +23,23 @@ export const schema = appSchema({
         { name: 'repeat_days', type: 'string', isOptional: true},
         { name: 'updated_at', type: 'number', isIndexed: true },
       ]
+    }),
+    tableSchema({
+      name: 'folders',
+      columns: [
+        { name: 'title', type: 'string', isOptional: false },
+        { name: 'folder_id', type: 'string', isOptional: true, isIndexed: true },
+        { name: 'updated_at', type: 'number', isIndexed: true },
+      ],
+    }),
+    tableSchema({
+      name: 'notes',
+      columns: [
+        { name: 'title', type: 'string', isOptional: false },
+        { name: 'content', type: 'string', isOptional: true },
+        { name: 'folder_id', type: 'string', isOptional: true, isIndexed: true },
+        { name: 'updated_at', type: 'number', isIndexed: true },
+      ],
     })
   ],
 });
