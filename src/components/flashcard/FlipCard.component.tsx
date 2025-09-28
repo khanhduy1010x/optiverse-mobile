@@ -61,8 +61,15 @@ export const FlipCard = ({
     <View style={styles.container}>
       <TouchableWithoutFeedback onPress={flipCard}>
         <View style={styles.cardContainer}>
+          <View style={[{
+            opacity: 0, pointerEvents: "none"
+          }, styles.card]}>
+            <Text style={[{ opacity: 0, pointerEvents: "none" }, styles.text]}>
+              {isFlipped ? back : front}
+            </Text>
+          </View>
 
-          <Animated.View style={[styles.front, styles.card, flipToFrontStyle]}>
+          <Animated.View style={[styles.front, styles.card, styles.absolute, flipToFrontStyle]}>
             <Text
               style={[styles.textFlip, styles.textFront]}
             >
@@ -70,7 +77,7 @@ export const FlipCard = ({
             </Text>
             <Text style={[styles.text, styles.textFront]}>{front}</Text>
           </Animated.View>
-          <Animated.View style={[styles.back, styles.card, flipToBackStyle]}>
+          <Animated.View style={[styles.back, styles.card, styles.absolute, flipToBackStyle]}>
             <Text
               style={[styles.textFlip, styles.textBack]}
             >
@@ -88,15 +95,15 @@ const { width, height } = Dimensions.get('screen');
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    width: '100%',
+    position: 'relative',
+    flexGrow: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    width: '100%',
+
   },
   cardContainer: {
     width: '100%',
 
-    minHeight: height / 2 + 80,
   },
   front: {
     backgroundColor: COLORS.white900,
@@ -104,19 +111,24 @@ const styles = StyleSheet.create({
   back: {
     backgroundColor: COLORS.black500,
   },
+  absolute: {
+    position: 'absolute',
+  },
   card: {
     width: '100%',
-
-    minHeight: height / 2 + 80,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     borderRadius: 5,
-    position: 'absolute',
     backfaceVisibility: 'hidden',
-    borderWidth: 1
+    borderWidth: 1,
+    paddingTop: 32,
+    paddingBottom: 20,
+    paddingHorizontal: 12,
+    textAlign: 'justify',
+    minHeight: 400
   },
   text: {
-    fontSize: 18,
+    fontSize: 19,
   },
   textFront: {
     color: COLORS.black500
@@ -127,5 +139,7 @@ const styles = StyleSheet.create({
   textFlip: {
     position: "absolute",
     top: 10,
+    fontSize: 16,
+    fontWeight: 'bold'
   }
 });

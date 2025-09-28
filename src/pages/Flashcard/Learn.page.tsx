@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   button: {
     padding: 10,
     backgroundColor: '#f0f0f0',
-    borderRadius: 5,
+    borderRadius: 4,
   },
   buttonText: {
     fontSize: 12,
