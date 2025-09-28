@@ -31,7 +31,9 @@ export class TaskRepository implements ITaskRepository {
             startTime: ev.startTime,
             endTime: ev.endTime,
             repeatType: ev.repeatType,
-            repeatDays: ev.repeatDays
+            repeatDays: ev.repeatDays,
+            taskId: ev.taskId,
+            updatedAt: ev.updatedAt
           }))
         }
       })

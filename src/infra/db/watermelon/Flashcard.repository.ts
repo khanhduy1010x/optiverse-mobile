@@ -1,0 +1,299 @@
+import { Q } from '@nozbe/watermelondb';
+import { v4 as uuidv4 } from 'uuid';
+import { FlashcardDeck, Flashcard, Review, Grade, FlashcardDeckInput, FlashcardInput, ReviewInput } from '@/domain/entities/Flashcard.entity';
+import { wmelonDb } from './database';
+import { IFlashcardRepository } from '@/domain/ports/Flashcard.repository.interface';
+import { FlashcardDeckModel, FlashcardModel, ReviewModel } from './models/Flashcard.model';
+import { initCard, reviewCard } from '@/utils/flashcard/spacedRepetition.algorithm';
+import { formatElapsedTime } from '@/utils/flashcard/time.util';
+
+export class FlashcardRepository implements IFlashcardRepository {
+  private deckCol = wmelonDb.get<FlashcardDeckModel>('flashcard_decks');
+  private flashcardCol = wmelonDb.get<FlashcardModel>('flashcards');
+  private reviewCol = wmelonDb.get<ReviewModel>('reviews');
+
+  observeDeckList() {
+    return this.deckCol.query(Q.sortBy('updated_at', Q.desc)).observeWithColumns(['updated_at']);
+  }
+
+  observeDeck(id: string) {
+    return this.flashcardCol.query(Q.where('deck_id', id), Q.sortBy('updated_at', Q.desc)).observeWithColumns(['updated_at']);
+  }
+
+  async listDeck(): Promise<FlashcardDeck[]> {
+    const rows = await this.deckCol.query(Q.sortBy('updated_at', Q.desc)).fetch();
+
+    const results = await Promise.all(
+      rows.map(async (m) => {
+
+        return {
+          id: m.id,
+          title: m.title,
+          description: m.description,
+          updatedAt: m.updatedAt,
+          flashcards: []
+        }
+      })
+    )
+
+    return results;
+  }
+
+  async getDeck(id: string): Promise<FlashcardDeck> {
+    const item = await this.deckCol.find(id);
+
+    return {
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      updatedAt: item.updatedAt,
+      flashcards: []
+    }
+  }
+
+  async createDeck(input: FlashcardDeckInput): Promise<{ deckId: string; }> {
+    const deckId = uuidv4();
+    const now = Date.now();
+
+    const deckRec = this.deckCol.prepareCreate((rec: FlashcardDeckModel) => {
+      (rec as any)._raw.id = deckId;
+      rec.title = input.title;
+      rec.description = input.description ?? '';
+      rec.updatedAt = now;
+    })
+
+
+    await wmelonDb.write(async () => {
+      await wmelonDb.batch(deckRec);
+    });
+
+    return { deckId };
+  }
+
+  async updateDeck(id: string, input: FlashcardDeckInput): Promise<{ deckId: string; }> {
+    const now = Date.now();
+
+    const item = await this.deckCol.find(id);
+
+    const itemPatch = item.prepareUpdate((rec: FlashcardDeckModel) => {
+      rec.title = input.title;
+      rec.description = input.description ?? '';
+      rec.updatedAt = now;
+    })
+
+
+    await wmelonDb.write(async () => {
+      await wmelonDb.batch(itemPatch);
+    })
+
+    return { deckId: id };
+  }
+
+  async deleteDeck(id: string): Promise<void> {
+
+    const item = await this.deckCol.find(id);
+
+    const subItems = await this.flashcardCol.query(Q.where('deck_id', id)).fetch();
+
+    const subsubItems = await this.reviewCol.query(Q.where('flashcard_id', Q.oneOf(subItems.map(i => i.id)))).fetch();
+
+    await wmelonDb.write(async () => {
+      const deletions = [
+        ...subsubItems.map(i => i.prepareDestroyPermanently()),
+        ...subItems.map(i => i.prepareDestroyPermanently()),
+        item.prepareDestroyPermanently(),
+      ];
+      await wmelonDb.batch(...deletions);
+    });
+  }
+
+  async listFlashcard(deckId: string): Promise<Flashcard[]> {
+    const rows = await this.flashcardCol.query(Q.where('deck_id', deckId), Q.sortBy('updated_at', Q.desc)).fetch();
+
+    const results = await Promise.all(
+      rows.map(async (m) => {
+        const items = await m.reviews.fetch();
+        return {
+          id: m.id,
+          deckId: m.deckId,
+          front: m.front,
+          back: m.back,
+          difficulty: m.difficulty,
+          stability: m.stability,
+          retrievability: m.retrievability,
+          lastReview: m.lastReview,
+          nextReview: m.nextReview,
+          reviewCount: m.reviewCount,
+          updatedAt: m.updatedAt,
+          reviews: items
+        }
+      })
+    )
+
+    return results;
+  }
+
+  async createFlashcard(input: FlashcardInput): Promise<{ flashcardId: string; }> {
+    const flashcardId = uuidv4();
+    const now = Date.now();
+
+    const { difficulty, stability, lastReview, nextReview, reviewCount } = initCard(now);
+
+    const flashcardRec = this.flashcardCol.prepareCreate((rec: FlashcardModel) => {
+      (rec as any)._raw.id = flashcardId;
+      rec.deckId = input.deckId;
+      rec.front = input.front;
+      rec.back = input.back;
+      rec.difficulty = difficulty;
+      rec.stability = stability;
+      rec.retrievability = 0;
+      rec.lastReview = lastReview;
+      rec.nextReview = nextReview;
+      rec.reviewCount = reviewCount;
+      rec.updatedAt = now;
+    })
+
+    await wmelonDb.write(async () => {
+      await wmelonDb.batch(flashcardRec);
+    });
+
+    return { flashcardId };
+  }
+
+  async updateFlashcard(id: string, input: FlashcardInput): Promise<{ flashcardId: string; }> {
+    const now = Date.now();
+
+    const item = await this.flashcardCol.find(id);
+    const itemPatch = item.prepareUpdate((rec: FlashcardModel) => {
+      rec.front = input.front;
+      rec.back = input.back;
+      rec.updatedAt = now;
+    })
+
+    const deck = await this.deckCol.find(item.deckId);
+    const deckPatch = deck.prepareUpdate((rec: FlashcardDeckModel) => {
+      rec.updatedAt = now;
+    })
+
+    await wmelonDb.write(async () => {
+      await wmelonDb.batch(itemPatch, deckPatch);
+    })
+
+    return { flashcardId: id };
+  }
+
+  async deleteFlashcard(id: string): Promise<void> {
+    try {
+      const item = await this.flashcardCol.find(id);
+
+      const subItems = await this.reviewCol.query(Q.where('flashcard_id', id)).fetch();
+
+      await wmelonDb.write(async () => {
+        const deletions = [
+          ...subItems.map(i => i.prepareDestroyPermanently()),
+          item.prepareDestroyPermanently(),
+        ];
+        await wmelonDb.batch(...deletions);
+      });
+    } catch (error) {
+      console.log('Error: ', error)
+    }
+  }
+
+  async getLearnList(deckId: string): Promise<Flashcard[]> {
+    const currentTime = Date.now();
+
+    const rows = await this.flashcardCol.query(
+      Q.where('deck_id', deckId),
+      // Q.where('next_review', Q.gte(currentTime)),
+      Q.sortBy('updated_at', Q.desc)
+    ).fetch();
+
+
+    const results = await Promise.all(
+      rows.map(async (m) => {
+        const items = await m.reviews.fetch();
+        return {
+          id: m.id,
+          deckId: m.deckId,
+          front: m.front,
+          back: m.back,
+          difficulty: m.difficulty,
+          stability: m.stability,
+          retrievability: m.retrievability,
+          lastReview: m.lastReview,
+          nextReview: m.nextReview,
+          reviewCount: m.reviewCount,
+          updatedAt: m.updatedAt,
+          reviews: items
+        }
+      })
+    )
+
+    return results;
+  }
+
+  async review(flashcard: Flashcard, input: ReviewInput): Promise<{ flashcard: Flashcard; review: Review; }> {
+    const now = Date.now();
+    const reviewId = uuidv4();
+    const result = reviewCard({
+      ...flashcard
+    }, {
+      ...input,
+      nowTs: now
+    })
+
+    const { newState, ...reviewed } = result;
+
+    const reviewRec = this.reviewCol.prepareCreate((rec: ReviewModel) => {
+      (rec as any)._raw.id = reviewId;
+      rec.flashcardId = flashcard.id;
+      rec.timestamp = now;
+      rec.grade = input.grade;
+      rec.interval = reviewed.nextIntervalDays;
+      rec.oldStability = reviewed.oldStability;
+      rec.newStability = reviewed.newStability;
+      rec.newDifficulty = reviewed.newDifficulty;
+    })
+
+
+
+    const fc = await this.flashcardCol.find(flashcard.id);
+    const fcPatch = fc.prepareUpdate((rec: FlashcardModel) => {
+      rec.difficulty = newState.difficulty;
+      rec.stability = newState.stability;
+      rec.lastReview = newState.lastReview;
+      rec.nextReview = newState.nextReview;
+      rec.reviewCount = newState.reviewCount;
+      rec.retrievability = reviewed.currentRetrievability;
+      rec.updatedAt = now;
+    })
+
+    const deck = await this.deckCol.find(fc.deckId);
+    const deckPatch = deck.prepareUpdate((rec: FlashcardDeckModel) => {
+      rec.updatedAt = now;
+    })
+
+    await wmelonDb.write(async () => {
+      await Promise.all([wmelonDb.batch(reviewRec), wmelonDb.batch(fcPatch), wmelonDb.batch(deckPatch)]);
+    });
+
+    return {
+      flashcard: {
+        ...flashcard,
+        ...newState
+      },
+      review: {
+        id: reviewId,
+        flashcardId: flashcard.id,
+        timestamp: now,
+        grade: input.grade,
+        interval: reviewed.nextIntervalDays,
+        oldStability: reviewed.oldStability,
+        newStability: reviewed.newStability,
+        newDifficulty: reviewed.newDifficulty
+      }
+    }
+  }
+
+}

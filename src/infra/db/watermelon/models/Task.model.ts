@@ -26,7 +26,7 @@ export class TaskEventModel extends Model {
     tasks: { type: 'belongs_to', key: 'task_id' as const },
   } satisfies Associations
 
-  @field('task_id') task_id!: string;
+  @field('task_id') taskId!: string;
   @field('start_time') startTime!: number;
   @field('end_time') endTime!: number;
   @field('repeat_type') repeatType!: EventRepeatType;

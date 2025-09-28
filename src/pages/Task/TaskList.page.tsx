@@ -43,7 +43,7 @@ export default function TaskDemo() {
         keyExtractor={(it) => it.id}
         ItemSeparatorComponent={() => <View style={s.sep} />}
         renderItem={({ item }) => (
-          <View style={s.item}>
+          <View style={s.item} key={item.id}>
             <Pressable onPress={async () => {
               await onToggle(item)
             }} style={s.checkbox}>

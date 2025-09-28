@@ -23,6 +23,44 @@ export const schema = appSchema({
         { name: 'repeat_days', type: 'string', isOptional: true},
         { name: 'updated_at', type: 'number', isIndexed: true },
       ]
+    }),
+    tableSchema({
+      name: 'flashcard_decks',
+      columns: [
+        { name: 'title', type: 'string', isOptional: false },
+        { name: 'description', type: 'string'},
+        { name: 'updated_at', type: 'number', isIndexed: true },
+      ]
+    }),
+    tableSchema({
+      name: 'flashcards',
+      columns: [
+        { name: 'deck_id', type: 'string', isIndexed: true},
+        { name: 'front', type: 'string'},
+        { name: 'back', type: 'string'},
+
+        { name: 'difficulty', type: 'number'},
+        { name: 'stability', type: 'number'},
+        { name: 'retrievability', type: 'number'},
+
+        { name: 'last_review', type: 'number'},
+        { name: 'next_review', type: 'number'},
+        { name: 'review_count', type: 'number'},
+
+        { name: 'updated_at', type: 'number', isIndexed: true },
+      ]
+    }),
+    tableSchema({
+      name: 'reviews',
+      columns: [
+        { name: 'flashcard_id', type: 'string', isIndexed: true},
+        { name: 'timestamp', type: 'number', isIndexed: true},
+        { name: 'grade', type: 'number'},
+        { name: 'interval', type: 'number'},
+        { name: 'old_stability', type: 'number'},
+        { name: 'new_stability', type: 'number'},
+        { name: 'new_difficulty', type: 'number'},
+      ]
     })
   ],
 });
