@@ -57,20 +57,20 @@ export default function LearnFlashcard({ navigation, route }: any) {
         currentFlashcard ?
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.buttons}>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(0)}>
-                <Text style={styles.buttonText}>Again</Text>
+              <TouchableOpacity style={[styles.button, { backgroundColor: COLORS.red500 }]} onPress={() => submitReview(0)}>
+                <Text style={[styles.buttonText, { color: COLORS.white900 }]}>Again</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(1)}>
-                <Text style={styles.buttonText}>Hard</Text>
+              <TouchableOpacity style={[styles.button, { backgroundColor: COLORS.option2 }]} onPress={() => submitReview(1)}>
+                <Text style={[styles.buttonText, { color: COLORS.white900 }]}>Hard</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(2)}>
-                <Text style={styles.buttonText}>Fair</Text>
+              <TouchableOpacity style={[styles.button, { backgroundColor: COLORS.option3 }]} onPress={() => submitReview(2)}>
+                <Text style={[styles.buttonText, { color: COLORS.white900 }]}>Fair</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(3)}>
-                <Text style={styles.buttonText}>Good</Text>
+              <TouchableOpacity style={[styles.button, { backgroundColor: COLORS.option4 }]} onPress={() => submitReview(3)}>
+                <Text style={[styles.buttonText, { color: COLORS.white900 }]}>Good</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(4)}>
-                <Text style={styles.buttonText}>Easy</Text>
+              <TouchableOpacity style={[styles.button, { backgroundColor: COLORS.green500 }]} onPress={() => submitReview(4)}>
+                <Text style={[styles.buttonText, { color: COLORS.white900 }]}>Easy</Text>
               </TouchableOpacity>
             </View>
 
@@ -125,10 +125,14 @@ const styles = StyleSheet.create({
     padding: 10,
     backgroundColor: '#f0f0f0',
     borderRadius: 4,
+    width: '18%',
+    borderColor: COLORS.black200 ,
+    borderWidth: 1
   },
   buttonText: {
     fontSize: 12,
     color: COLORS.black500,
-    fontWeight: 'bold'
+    fontWeight: 'bold',
+    textAlign: 'center'
   },
 });
