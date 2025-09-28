@@ -1,9 +1,8 @@
 // Minimal SM-18-like spaced repetition model (simplified)
 
-import { Flashcard } from "@/domain/entities/Flashcard.entity";
+import { Flashcard, Grade } from "@/domain/entities/Flashcard.entity";
 import { formatElapsedTime } from "./time.util";
 
-export type Grade = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface SM18Config {
   /** learning rate for increase stability when remember */
@@ -61,13 +60,12 @@ export interface ReviewResult {
 
 /** Map grade -> hệ số ảnh hưởng khi đúng/sai */
 function fGrade(grade: Grade): number {
-  // 5,4,3: đúng mức độ khác nhau; 2,1,0: sai
+  // 4,3: đúng mức độ khác nhau; 2,1,0: sai
   switch (grade) {
-    case 5: return 1.0;
-    case 4: return 0.7;
-    case 3: return 0.4;
-    case 2: return -0.4;
-    case 1: return -0.7;
+    case 4: return 1.0;
+    case 3: return 0.7;
+    case 2: return 0.3;
+    case 1: return -0.4;
     case 0: return -1.0;
   }
 }
@@ -88,7 +86,7 @@ export function intervalFromS(S: number, theta: number): number {
 /** Khởi tạo thẻ mới (prior) */
 export function initCard(now: number, opts?: Partial<CardState>): CardState {
   const base: CardState = {
-    stability: 20.0,               // mới học: nhớ rất ngắn
+    stability: 1.0,               // mới học: nhớ rất ngắn
     difficulty: 0.3,               // mặc định khá dễ
     lastReview: now,
     nextReview: now,
@@ -139,7 +137,7 @@ export function reviewCard(
   newS = state.stability * Math.max(1e-6, boost);
   newD = state.difficulty - cfg.gamma * fGrade(grade)
 
-  if (grade >= 3) {
+  if (grade >= 2) {
     newD = newD * 0.9;
   } else {
     newS = newS * cfg.beta;
@@ -154,10 +152,10 @@ export function reviewCard(
   // 4) Tính interval kế tiếp từ S mới & ngưỡng theta
   const nextIntervalDays = Math.max(1e-4, intervalFromS(newS, cfg.theta));
 
-  console.log('Boost: ', boost)
-  console.log('Interval: ', formatElapsedTime(dayMs(nextIntervalDays) / 1000))
-  console.log('Difficulty: ', newD);
-  console.log('Stability: ', newS);
+  // console.log('Boost: ', boost)
+  // console.log('Interval: ', formatElapsedTime(dayMs(nextIntervalDays) / 1000))
+  // console.log('Difficulty: ', newD);
+  // console.log('Stability: ', newS);
 
   // 5) Cập nhật timestamps
   const nextReview = nowTs + dayMs(nextIntervalDays);

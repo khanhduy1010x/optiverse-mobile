@@ -1,4 +1,5 @@
 import { Header } from "@/components/common/Header/Header.component";
+import { FlipCard } from "@/components/flashcard/FlipCard.component";
 import COLORS from "@/constants/colors.constant";
 import { Flashcard, FlashcardDeck, Grade } from "@/domain/entities/Flashcard.entity";
 import { useFlashcard } from "@/hooks/database/useFlashcard";
@@ -11,15 +12,11 @@ import { TouchableOpacity, View, Text, StyleSheet, ScrollView } from "react-nati
 export default function LearnFlashcard({ navigation, route }: any) {
   const { deckId } = route.params;
   const { getLearnList, reviewFlashcard } = useFlashcard(deckId);
-  const [isFront, setIsFront] = useState(true);
 
   const [flashcards, setFlashcards] = useState<Flashcard[]>();
   const [currentFlashcard, setCurrentFlashcard] = useState<Flashcard>();
   const [currentIndex, setCurrentIndex] = useState<number>(0);
 
-  const handleFlip = () => {
-    setIsFront(!isFront);
-  };
 
   const fetchDeck = async () => {
     const fc = await getLearnList(deckId);
@@ -63,31 +60,22 @@ export default function LearnFlashcard({ navigation, route }: any) {
               <TouchableOpacity style={styles.button} onPress={() => submitReview(0)}>
                 <Text style={styles.buttonText}>Again</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(2)}>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(1)}>
                 <Text style={styles.buttonText}>Hard</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(4)}>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(2)}>
+                <Text style={styles.buttonText}>Fair</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(3)}>
                 <Text style={styles.buttonText}>Good</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(5)}>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(4)}>
                 <Text style={styles.buttonText}>Easy</Text>
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.card} onPress={handleFlip}>
-              <Text
-                style={{
-                  position: "absolute",
-                  top: 10,
-                }}
-              >
-                {isFront ? 'Front' : 'Back'}
-              </Text>
-              <Text style={styles.cardText}>{isFront ? currentFlashcard.front : currentFlashcard.back}</Text>
-            </TouchableOpacity>
 
-
-
+            <FlipCard key={currentFlashcard.id} front={currentFlashcard.front} back={currentFlashcard.back} ></FlipCard>
 
           </ScrollView> :
           <View style={styles.content}>
@@ -139,7 +127,8 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   buttonText: {
-    fontSize: 16,
-    color: '#000',
+    fontSize: 12,
+    color: COLORS.black500,
+    fontWeight: 'bold'
   },
 });

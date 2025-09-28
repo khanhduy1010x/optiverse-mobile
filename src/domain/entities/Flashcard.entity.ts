@@ -45,8 +45,8 @@ export type FlashcardInput = {
   back: string;
 }
 
-export type Grade = 0 | 1 | 2 | 3 | 4 | 5;
-
 export type ReviewInput = {
   grade: Grade;
 }
+
+export type Grade = 0 | 1 | 2 | 3 | 4;
