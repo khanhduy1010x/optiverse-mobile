@@ -1,8 +1,10 @@
 import { Database } from '@nozbe/watermelondb';
 import SQLiteAdapter from '@nozbe/watermelondb/adapters/sqlite';
 import TaskModel, { TaskEventModel } from './models/Task.model';
+import FolderModel from './models/Folder.model';
+import NoteModel from './models/Note.model';
 import { schema } from './schema';
 import { FlashcardDeckModel, FlashcardModel, ReviewModel } from './models/Flashcard.model';
 
 const adapter = new SQLiteAdapter({ schema, jsi: true });
-export const wmelonDb = new Database({ adapter, modelClasses: [TaskModel, TaskEventModel, FlashcardDeckModel, FlashcardModel, ReviewModel] });
+export const wmelonDb = new Database({ adapter, modelClasses: [TaskModel, TaskEventModel, FlashcardDeckModel, FlashcardModel, ReviewModel, FolderModel, NoteModel] });

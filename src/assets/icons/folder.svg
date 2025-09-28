@@ -1,3 +1,19 @@
-<svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-<path d="M3.33332 16.6666C2.87499 16.6666 2.48263 16.5035 2.15624 16.1771C1.82985 15.8507 1.66666 15.4583 1.66666 15V4.99998C1.66666 4.54165 1.82985 4.14929 2.15624 3.8229C2.48263 3.49651 2.87499 3.33331 3.33332 3.33331H8.33332L9.99999 4.99998H16.6667C17.125 4.99998 17.5173 5.16317 17.8437 5.48956C18.1701 5.81595 18.3333 6.20831 18.3333 6.66665V15C18.3333 15.4583 18.1701 15.8507 17.8437 16.1771C17.5173 16.5035 17.125 16.6666 16.6667 16.6666H3.33332ZM3.33332 15H16.6667V6.66665H9.31249L7.64582 4.99998H3.33332V15Z" fill="currentColor"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="folderGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#F4D03F;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#F1C40F;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#D4AC0D;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="folderShadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#D4AC0D;stop-opacity:0.8" />
+      <stop offset="100%" style="stop-color:#B7950B;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Back face -->
+  <path d="M3 6C3 4.9 3.9 4 5 4H9L11 6H19C20.1 6 21 6.9 21 8V18C21 19.1 20.1 20 19 20H5C3.9 20 3 19.1 3 18V6Z" fill="url(#folderShadow)" transform="translate(1,1)" opacity="0.3"/>
+  <!-- Front face -->
+  <path d="M2 5C2 3.9 2.9 3 4 3H8L10 5H18C19.1 5 20 5.9 20 7V17C20 18.1 19.1 19 18 19H4C2.9 19 2 18.1 2 17V5Z" fill="url(#folderGradient)"/>
+  <!-- Tab highlight -->
+  <path d="M8 3H4C2.9 3 2 3.9 2 5V6H10L8 3Z" fill="#F7DC6F" opacity="0.8"/>
 </svg>
