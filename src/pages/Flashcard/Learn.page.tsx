@@ -72,23 +72,7 @@ export default function LearnFlashcard({ navigation, route }: any) {
             </View>
 
 
-            <FlipCard front={currentFlashcard.front} back={currentFlashcard.back} ></FlipCard>
-
-
-            {/* <TouchableOpacity style={styles.card} onPress={handleFlip}>
-              <Text
-                style={{
-                  position: "absolute",
-                  top: 10,
-                }}
-              >
-                {isFront ? 'Front' : 'Back'}
-              </Text>
-              <Text style={styles.cardText}>{isFront ? currentFlashcard.front : currentFlashcard.back}</Text>
-            </TouchableOpacity> */}
-
-
-
+            <FlipCard key={currentFlashcard.id} front={currentFlashcard.front} back={currentFlashcard.back} ></FlipCard>
 
           </ScrollView> :
           <View style={styles.content}>
