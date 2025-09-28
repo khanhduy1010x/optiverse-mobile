@@ -205,7 +205,7 @@ export class FlashcardRepository implements IFlashcardRepository {
 
     const rows = await this.flashcardCol.query(
       Q.where('deck_id', deckId),
-      // Q.where('next_review', Q.gte(currentTime)),
+      Q.where('next_review', Q.lte(currentTime)),
       Q.sortBy('updated_at', Q.desc)
     ).fetch();
 

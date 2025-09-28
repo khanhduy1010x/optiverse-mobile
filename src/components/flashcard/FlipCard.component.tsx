@@ -1,3 +1,4 @@
+import COLORS from '@/constants/colors.constant';
 import React, { useRef, useState } from 'react';
 import { Animated, Dimensions, StyleSheet, Text, TouchableWithoutFeedback, View } from 'react-native';
 
@@ -20,7 +21,7 @@ export const FlipCard = ({
   });
 
   const flipToFrontStyle = {
-    transform: [{rotateY: frontInterpolate}]
+    transform: [{ rotateY: frontInterpolate }]
   };
 
   // back card rotation
@@ -30,12 +31,12 @@ export const FlipCard = ({
   });
 
   const flipToBackStyle = {
-    transform: [{rotateY: backInterpolate}]
+    transform: [{ rotateY: backInterpolate }]
   };
 
   // card flip animation
   const flipCard = () => {
-    if(isFlipped) {
+    if (isFlipped) {
       // animate back to the front side
       Animated.spring(flipAnimation, {
         toValue: 0,
@@ -60,11 +61,22 @@ export const FlipCard = ({
     <View style={styles.container}>
       <TouchableWithoutFeedback onPress={flipCard}>
         <View style={styles.cardContainer}>
+
           <Animated.View style={[styles.front, styles.card, flipToFrontStyle]}>
-            <Text style={styles.text}>{front}</Text>
+            <Text
+              style={[styles.textFlip, styles.textFront]}
+            >
+              Front
+            </Text>
+            <Text style={[styles.text, styles.textFront]}>{front}</Text>
           </Animated.View>
           <Animated.View style={[styles.back, styles.card, flipToBackStyle]}>
-            <Text style={styles.text}>{back}</Text>
+            <Text
+              style={[styles.textFlip, styles.textBack]}
+            >
+              Back
+            </Text>
+            <Text style={[styles.text, styles.textBack]}>{back}</Text>
           </Animated.View>
         </View>
       </TouchableWithoutFeedback>
@@ -72,35 +84,44 @@ export const FlipCard = ({
   );
 };
 
-const {width, height} = Dimensions.get('screen');
+const { width, height } = Dimensions.get('screen');
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',
-    marginTop: 25,
   },
   cardContainer: {
     width: width - 50,
-    height: height / 4,
+    minHeight: height / 2 + 80,
   },
   front: {
-    backgroundColor: '#092635',
+    backgroundColor: COLORS.white900,
   },
   back: {
-    backgroundColor: '#5C8374',
+    backgroundColor: COLORS.black500,
   },
   card: {
     width: width - 50,
-    height: height / 4,
+    minHeight: height / 2 + 80,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 5,
     position: 'absolute',
     backfaceVisibility: 'hidden',
+    borderWidth: 1
   },
   text: {
-    color: '#FFFFDD',
     fontSize: 18,
   },
+  textFront: {
+    color: COLORS.black500
+  },
+  textBack: {
+    color: COLORS.white900
+  },
+  textFlip: {
+    position: "absolute",
+    top: 10,
+  }
 });

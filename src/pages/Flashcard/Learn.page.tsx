@@ -56,7 +56,7 @@ export default function LearnFlashcard({ navigation, route }: any) {
       {
         currentFlashcard ?
           <ScrollView contentContainerStyle={styles.content}>
-            {/* <View style={styles.buttons}>
+            <View style={styles.buttons}>
               <TouchableOpacity style={styles.button} onPress={() => submitReview(0)}>
                 <Text style={styles.buttonText}>Again</Text>
               </TouchableOpacity>
@@ -69,15 +69,10 @@ export default function LearnFlashcard({ navigation, route }: any) {
               <TouchableOpacity style={styles.button} onPress={() => submitReview(5)}>
                 <Text style={styles.buttonText}>Easy</Text>
               </TouchableOpacity>
-            </View> */}
-
-
-            <View style={{
-              position: 'relative',
-              backgroundColor: 'black'
-            }}>
-              <FlipCard front={currentFlashcard.front} back={currentFlashcard.back} ></FlipCard>
             </View>
+
+
+            <FlipCard front={currentFlashcard.front} back={currentFlashcard.back} ></FlipCard>
 
 
             {/* <TouchableOpacity style={styles.card} onPress={handleFlip}>
