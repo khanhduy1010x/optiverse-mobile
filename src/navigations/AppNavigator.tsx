@@ -15,10 +15,16 @@ import TaskList from '../pages/Task/TaskList.page';
 import Note from '../pages/Note/Note.page';
 import Focus from '../pages/Focus/Focus.page';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View, StatusBar } from 'react-native';
 import COLORS from '../constants/colors.constant';
 import { IconName } from '../assets/icons';
 import Icon from '../components/common/Icon/Icon.component';
+import FlashcardList from '@/pages/Flashcard/FlashcardList.page';
+import AddFlashcard from '@/pages/Flashcard/AddFlashcard.page';
+import EditFlashcard from '@/pages/Flashcard/EditFlashcard.page';
+import LearnFlashcard from '@/pages/Flashcard/Learn.page';
+
+StatusBar.setBarStyle('dark-content');
 
 const DashboardStack = createStackNavigator<DashboardStackParamList>();
 const SettingsStack = createStackNavigator<SettingsStackParamList>();
@@ -51,8 +57,16 @@ function SettingsStackScreen() {
 
 function FlashcardStackScreen() {
   return (
-    <FlashcardStack.Navigator>
-      <FlashcardStack.Screen name="Flashcard" component={DeckList} />
+    <FlashcardStack.Navigator screenOptions={
+      {
+        headerShown: false
+      }
+    }>
+      <FlashcardStack.Screen name="Deck List" component={DeckList} />
+      <FlashcardStack.Screen name="Flashcard List" component={FlashcardList} />
+      <FlashcardStack.Screen name="Add Flashcard" component={AddFlashcard} />
+      <FlashcardStack.Screen name="Edit Flashcard" component={EditFlashcard} />
+      <FlashcardStack.Screen name='Learn' component={LearnFlashcard}/>
     </FlashcardStack.Navigator>
   );
 }

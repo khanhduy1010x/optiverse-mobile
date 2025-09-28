@@ -1,6 +1,8 @@
+import { IFlashcardRepository } from '@/domain/ports/Flashcard.repository.interface';
 import { ITaskRepository } from '@/domain/ports/Task.repository.interface';
 import { IFolderRepository } from '@/domain/ports/Folder.repository.interface';
 import { INoteRepository } from '@/domain/ports/Note.repository.interface';
+import { FlashcardRepository } from '@/infra/db/watermelon/Flashcard.repository';
 import { TaskRepository } from '@/infra/db/watermelon/Task.repository';
 import { FolderRepository } from '@/infra/db/watermelon/Folder.repository';
 import { NoteRepository } from '@/infra/db/watermelon/Note.repository';
@@ -9,6 +11,7 @@ class Container {
   taskRepo: ITaskRepository = new TaskRepository();
   folderRepo: IFolderRepository = new FolderRepository();
   noteRepo: INoteRepository = new NoteRepository();
+  flashcardRepo: IFlashcardRepository = new FlashcardRepository();
 }
 
 export const container = new Container();

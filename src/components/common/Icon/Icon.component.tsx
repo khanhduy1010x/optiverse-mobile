@@ -14,7 +14,7 @@ interface IconProps extends SvgProps {
 const Icon: React.FC<IconProps> = ({
   name,
   size = 20,
-  color,
+  color = COLORS.black700,
   inverted = false,
   ...props
 }) => {
@@ -31,7 +31,7 @@ const Icon: React.FC<IconProps> = ({
 
   const iconColor = color ?? COLORS.black700;
 
-  return <SVGIcon width={size} height={size} fill={iconColor} {...props} />;
+  return <SVGIcon width={size} height={size} fill={iconColor} color={iconColor} {...props} />;
 };
 
 export default Icon;

@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react';
+import { container } from '@/depend_inject/container';
+import { Flashcard, FlashcardDeck, FlashcardDeckInput, FlashcardInput, ReviewInput } from '@/domain/entities/Flashcard.entity';
+
+export function useDeck() {
+  const repo = container.flashcardRepo;
+  const [items, setItems] = useState<FlashcardDeck[]>([]);
+
+  useEffect(() => {
+    const obs = repo.observeDeckList();
+    if (obs?.subscribe) {
+      const sub = obs.subscribe((models: FlashcardDeck[]) =>
+        setItems(models.map(m => ({
+          id: m.id,
+          title: m.title,
+          description: m.description,
+          flashcards: m.flashcards,
+          updatedAt: m.updatedAt
+        })))
+      );
+      return () => sub.unsubscribe?.();
+    }
+    repo.listDeck().then(setItems);
+  }, [repo]);
+
+  return {
+    items,
+    createDeck: (input: FlashcardDeckInput) => repo.createDeck(input),
+    updateDeck: (id: string, input: FlashcardDeckInput) => repo.updateDeck(id, input),
+    removeDeck: (id: string) => repo.deleteDeck(id),
+  };
+}
+
+export function useFlashcard(deckId: string) {
+  const repo = container.flashcardRepo;
+  const [items, setItems] = useState<Flashcard[]>([]);
+
+  useEffect(() => {
+    const obs = repo.observeDeck(deckId);
+    if (obs?.subscribe) {
+      const sub = obs.subscribe((models: Flashcard[]) =>
+        setItems(models.map(m => ({
+          id: m.id,
+          deckId: m.deckId,
+          front: m.front,
+          back: m.back,
+          difficulty: m.difficulty,
+          stability: m.stability,
+          retrievability: m.retrievability,
+          lastReview: m.lastReview,
+          nextReview: m.nextReview,
+          reviewCount: m.reviewCount,
+          reviews: m.reviews,
+          updatedAt: m.updatedAt
+        })))
+      );
+
+
+      return () => sub.unsubscribe?.();
+    }
+    repo.listFlashcard(deckId).then(setItems);
+  }, [repo]);
+
+  return {
+    items,
+    getDeck: (id: string) => repo.getDeck(id),
+    getLearnList: (deckId: string) => repo.getLearnList(deckId),
+    createFlashcard: (input: FlashcardInput) => repo.createFlashcard(input),
+    updateFlashcard: (id: string, input: FlashcardInput) => repo.updateFlashcard(id, input),
+    removeFlashcard: (id: string) => repo.deleteFlashcard(id),
+    reviewFlashcard: (flashcard: Flashcard, input: ReviewInput) => repo.review(flashcard, input)
+  };
+}
