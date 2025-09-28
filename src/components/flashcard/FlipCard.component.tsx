@@ -89,10 +89,13 @@ const { width, height } = Dimensions.get('screen');
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    width: '100%',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   cardContainer: {
-    width: width - 50,
+    width: '100%',
+
     minHeight: height / 2 + 80,
   },
   front: {
@@ -102,7 +105,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.black500,
   },
   card: {
-    width: width - 50,
+    width: '100%',
+
     minHeight: height / 2 + 80,
     alignItems: 'center',
     justifyContent: 'center',

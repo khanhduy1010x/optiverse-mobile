@@ -60,13 +60,16 @@ export default function LearnFlashcard({ navigation, route }: any) {
               <TouchableOpacity style={styles.button} onPress={() => submitReview(0)}>
                 <Text style={styles.buttonText}>Again</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(2)}>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(1)}>
                 <Text style={styles.buttonText}>Hard</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(4)}>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(2)}>
+                <Text style={styles.buttonText}>Fair</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(3)}>
                 <Text style={styles.buttonText}>Good</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => submitReview(5)}>
+              <TouchableOpacity style={styles.button} onPress={() => submitReview(4)}>
                 <Text style={styles.buttonText}>Easy</Text>
               </TouchableOpacity>
             </View>
@@ -124,7 +127,8 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   buttonText: {
-    fontSize: 16,
-    color: '#000',
+    fontSize: 12,
+    color: COLORS.black500,
+    fontWeight: 'bold'
   },
 });
