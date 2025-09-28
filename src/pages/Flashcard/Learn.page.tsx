@@ -1,4 +1,5 @@
 import { Header } from "@/components/common/Header/Header.component";
+import { FlipCard } from "@/components/flashcard/FlipCard.component";
 import COLORS from "@/constants/colors.constant";
 import { Flashcard, FlashcardDeck, Grade } from "@/domain/entities/Flashcard.entity";
 import { useFlashcard } from "@/hooks/database/useFlashcard";
@@ -11,15 +12,11 @@ import { TouchableOpacity, View, Text, StyleSheet, ScrollView } from "react-nati
 export default function LearnFlashcard({ navigation, route }: any) {
   const { deckId } = route.params;
   const { getLearnList, reviewFlashcard } = useFlashcard(deckId);
-  const [isFront, setIsFront] = useState(true);
 
   const [flashcards, setFlashcards] = useState<Flashcard[]>();
   const [currentFlashcard, setCurrentFlashcard] = useState<Flashcard>();
   const [currentIndex, setCurrentIndex] = useState<number>(0);
 
-  const handleFlip = () => {
-    setIsFront(!isFront);
-  };
 
   const fetchDeck = async () => {
     const fc = await getLearnList(deckId);
@@ -59,7 +56,7 @@ export default function LearnFlashcard({ navigation, route }: any) {
       {
         currentFlashcard ?
           <ScrollView contentContainerStyle={styles.content}>
-            <View style={styles.buttons}>
+            {/* <View style={styles.buttons}>
               <TouchableOpacity style={styles.button} onPress={() => submitReview(0)}>
                 <Text style={styles.buttonText}>Again</Text>
               </TouchableOpacity>
@@ -72,9 +69,18 @@ export default function LearnFlashcard({ navigation, route }: any) {
               <TouchableOpacity style={styles.button} onPress={() => submitReview(5)}>
                 <Text style={styles.buttonText}>Easy</Text>
               </TouchableOpacity>
+            </View> */}
+
+
+            <View style={{
+              position: 'relative',
+              backgroundColor: 'black'
+            }}>
+              <FlipCard front={currentFlashcard.front} back={currentFlashcard.back} ></FlipCard>
             </View>
 
-            <TouchableOpacity style={styles.card} onPress={handleFlip}>
+
+            {/* <TouchableOpacity style={styles.card} onPress={handleFlip}>
               <Text
                 style={{
                   position: "absolute",
@@ -84,7 +90,7 @@ export default function LearnFlashcard({ navigation, route }: any) {
                 {isFront ? 'Front' : 'Back'}
               </Text>
               <Text style={styles.cardText}>{isFront ? currentFlashcard.front : currentFlashcard.back}</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
 
 
