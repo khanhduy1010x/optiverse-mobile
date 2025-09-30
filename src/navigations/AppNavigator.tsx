@@ -16,6 +16,7 @@ import Note from '../pages/Note/Note.page';
 import Focus from '../pages/Focus/Focus.page';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { TouchableOpacity, View, StatusBar } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import COLORS from '../constants/colors.constant';
 import { IconName } from '../assets/icons';
 import Icon from '../components/common/Icon/Icon.component';
@@ -144,6 +145,7 @@ export default function AppNavigator() {
 }
 
 function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
 
   return (
     <View
@@ -153,6 +155,7 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         alignItems: "center",
         paddingHorizontal: 20,
         paddingVertical: 16,
+        paddingBottom: Math.max(insets.bottom, 16),
         borderTopColor: COLORS.black200,
         borderTopWidth: 1,
       }}
