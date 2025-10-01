@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     paddingHorizontal: 12,
     textAlign: 'justify',
-    minHeight: 400
+    minHeight: 450
   },
   text: {
     fontSize: 19,

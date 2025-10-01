@@ -22,9 +22,11 @@ const COLORS = {
   yellow100: "#F7E7CF",
   black500pct: "#282A2980",
   transparent: "#00000000",
-  option2: "#D06513",
-  option3: "#AF8500",
-  option4: "#859D15"
+  optionfc1: "#FF8082",
+  optionfc2: "#ED979A",
+  optionfc3: "#DCB2B5",
+  optionfc4: "#B2E1E1",
+  optionfc5: "#B7DFB9",
 };
 
 export default COLORS;

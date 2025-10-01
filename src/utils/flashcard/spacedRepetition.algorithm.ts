@@ -56,6 +56,8 @@ export interface ReviewResult {
   currentRetrievability: number;
   /** trạng thái thẻ sau update */
   newState: CardState;
+
+  intervalFormat: string
 }
 
 /** Map grade -> hệ số ảnh hưởng khi đúng/sai */
@@ -179,6 +181,7 @@ export function reviewCard(
     nextIntervalDays,
     currentRetrievability: R_now,
     newState: newState,
+    intervalFormat: formatElapsedTime(dayMs(nextIntervalDays) / 1000, true)
   };
 }
 

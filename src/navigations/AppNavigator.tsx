@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createStackNavigator, TransitionPresets } from '@react-navigation/stack';
 
 import Dashboard from '../pages/Dashboard/Dashboard.page';
 import Settings from '../pages/Setting/Settings.page';
@@ -59,14 +59,17 @@ function FlashcardStackScreen() {
   return (
     <FlashcardStack.Navigator screenOptions={
       {
-        headerShown: false
+        headerShown: false,
+        
       }
     }>
       <FlashcardStack.Screen name="Deck List" component={DeckList} />
       <FlashcardStack.Screen name="Flashcard List" component={FlashcardList} />
       <FlashcardStack.Screen name="Add Flashcard" component={AddFlashcard} />
       <FlashcardStack.Screen name="Edit Flashcard" component={EditFlashcard} />
-      <FlashcardStack.Screen name='Learn' component={LearnFlashcard}/>
+      <FlashcardStack.Screen name='Learn' component={LearnFlashcard} options={{
+        ...TransitionPresets.SlideFromRightIOS
+      }}/>
     </FlashcardStack.Navigator>
   );
 }
@@ -144,6 +147,13 @@ export default function AppNavigator() {
 }
 
 function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const focusedKey = state.routes[state.index].key;
+  const focusedOpts = descriptors[focusedKey]?.options;
+
+  // If screen require hide the tabbar (display: 'none')
+  if (focusedOpts?.tabBarStyle && (focusedOpts.tabBarStyle as any).display === 'none') {
+    return null;
+  }
 
   return (
     <View
