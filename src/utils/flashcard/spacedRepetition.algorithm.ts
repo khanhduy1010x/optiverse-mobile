@@ -66,9 +66,9 @@ function fGrade(grade: Grade): number {
   switch (grade) {
     case 4: return 1.0;
     case 3: return 0.7;
-    case 2: return 0.3;
-    case 1: return -0.4;
-    case 0: return -1.0;
+    case 2: return 0.1;
+    case 1: return -1.0;
+    case 0: return -3.0;
   }
 }
 
@@ -123,7 +123,7 @@ export function reviewCard(
     boost = boost * 10
   } else if (state.stability < 1e-2) {
     boost = boost * 8
-  } else if (state.stability < 2) {
+  } else if (state.stability < 2 && grade >= 2) {
     boost = boost * 5
   } else if (state.stability < 5) {
     boost = boost * 2

@@ -1,83 +1,94 @@
-import { appSchema, tableSchema } from '@nozbe/watermelondb';
+import { appSchema, tableSchema } from "@nozbe/watermelondb";
 
 export const schema = appSchema({
-  version: 4,
+  version: 5,
   tables: [
     tableSchema({
-      name: 'tasks',
+      name: "tasks",
       columns: [
-        { name: 'title', type: 'string', isOptional: false },
-        { name: 'description', type: 'string'},
-        { name: 'status', type: 'string' },
-        { name: 'priority', type: 'string'},
-        { name: 'updated_at', type: 'number', isIndexed: true },
+        { name: "title", type: "string", isOptional: false },
+        { name: "description", type: "string" },
+        { name: "status", type: "string" },
+        { name: "priority", type: "string" },
+        { name: "updated_at", type: "number", isIndexed: true },
       ],
     }),
     tableSchema({
-      name: 'task_events',
+      name: "task_events",
       columns: [
-        { name: 'task_id', type: 'string', isIndexed: true},
-        { name: 'start_time', type: 'number'},
-        { name: 'end_time', type: 'number'},
-        { name: 'repeat_type', type: 'string'},
-        { name: 'repeat_days', type: 'string', isOptional: true},
-        { name: 'updated_at', type: 'number', isIndexed: true },
-      ]
-    }),
-    tableSchema({
-      name: 'folders',
-      columns: [
-        { name: 'title', type: 'string', isOptional: false },
-        { name: 'folder_id', type: 'string', isOptional: true, isIndexed: true },
-        { name: 'updated_at', type: 'number', isIndexed: true },
+        { name: "task_id", type: "string", isIndexed: true },
+        { name: "start_time", type: "number" },
+        { name: "end_time", type: "number" },
+        { name: "repeat_type", type: "string" },
+        { name: "repeat_days", type: "string", isOptional: true },
+        { name: "updated_at", type: "number", isIndexed: true },
       ],
     }),
     tableSchema({
-      name: 'notes',
+      name: "folders",
       columns: [
-        { name: 'title', type: 'string', isOptional: false },
-        { name: 'content', type: 'string', isOptional: true },
-        { name: 'folder_id', type: 'string', isOptional: true, isIndexed: true },
-        { name: 'updated_at', type: 'number', isIndexed: true },
+        { name: "title", type: "string", isOptional: false },
+        {
+          name: "folder_id",
+          type: "string",
+          isOptional: true,
+          isIndexed: true,
+        },
+        { name: "updated_at", type: "number", isIndexed: true },
       ],
     }),
     tableSchema({
-      name: 'flashcard_decks',
+      name: "notes",
       columns: [
-        { name: 'title', type: 'string', isOptional: false },
-        { name: 'description', type: 'string'},
-        { name: 'updated_at', type: 'number', isIndexed: true },
-      ]
+        { name: "title", type: "string", isOptional: false },
+        { name: "content", type: "string", isOptional: true },
+        {
+          name: "folder_id",
+          type: "string",
+          isOptional: true,
+          isIndexed: true,
+        },
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
     }),
     tableSchema({
-      name: 'flashcards',
+      name: "flashcard_decks",
       columns: [
-        { name: 'deck_id', type: 'string', isIndexed: true},
-        { name: 'front', type: 'string'},
-        { name: 'back', type: 'string'},
-
-        { name: 'difficulty', type: 'number'},
-        { name: 'stability', type: 'number'},
-        { name: 'retrievability', type: 'number'},
-
-        { name: 'last_review', type: 'number'},
-        { name: 'next_review', type: 'number'},
-        { name: 'review_count', type: 'number'},
-
-        { name: 'updated_at', type: 'number', isIndexed: true },
-      ]
+        { name: "title", type: "string", isOptional: false },
+        { name: "description", type: "string" },
+        { name: "next_review", type: "number" },
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
     }),
     tableSchema({
-      name: 'reviews',
+      name: "flashcards",
       columns: [
-        { name: 'flashcard_id', type: 'string', isIndexed: true},
-        { name: 'timestamp', type: 'number', isIndexed: true},
-        { name: 'grade', type: 'number'},
-        { name: 'interval', type: 'number'},
-        { name: 'old_stability', type: 'number'},
-        { name: 'new_stability', type: 'number'},
-        { name: 'new_difficulty', type: 'number'},
-      ]
-    })
+        { name: "deck_id", type: "string", isIndexed: true },
+        { name: "front", type: "string" },
+        { name: "back", type: "string" },
+
+        { name: "difficulty", type: "number" },
+        { name: "stability", type: "number" },
+        { name: "retrievability", type: "number" },
+
+        { name: "last_review", type: "number" },
+        { name: "next_review", type: "number" },
+        { name: "review_count", type: "number" },
+
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
+    }),
+    tableSchema({
+      name: "reviews",
+      columns: [
+        { name: "flashcard_id", type: "string", isIndexed: true },
+        { name: "timestamp", type: "number", isIndexed: true },
+        { name: "grade", type: "number" },
+        { name: "interval", type: "number" },
+        { name: "old_stability", type: "number" },
+        { name: "new_stability", type: "number" },
+        { name: "new_difficulty", type: "number" },
+      ],
+    }),
   ],
 });

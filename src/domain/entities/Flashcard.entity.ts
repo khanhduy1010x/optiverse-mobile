@@ -2,6 +2,7 @@ export type FlashcardDeck = {
   id: string; 
   title: string;
   description: string;
+  nextReview: number;
   updatedAt: number;
 
   flashcards: Flashcard[];

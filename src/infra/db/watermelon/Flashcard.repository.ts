@@ -25,11 +25,11 @@ export class FlashcardRepository implements IFlashcardRepository {
 
     const results = await Promise.all(
       rows.map(async (m) => {
-
         return {
           id: m.id,
           title: m.title,
           description: m.description,
+          nextReview: m.nextReview,
           updatedAt: m.updatedAt,
           flashcards: []
         }
@@ -46,6 +46,7 @@ export class FlashcardRepository implements IFlashcardRepository {
       id: item.id,
       title: item.title,
       description: item.description,
+      nextReview: item.nextReview,
       updatedAt: item.updatedAt,
       flashcards: []
     }
@@ -53,19 +54,23 @@ export class FlashcardRepository implements IFlashcardRepository {
 
   async createDeck(input: FlashcardDeckInput): Promise<{ deckId: string; }> {
     const deckId = uuidv4();
-    const now = Date.now();
+    try {
+      const now = Date.now();
 
-    const deckRec = this.deckCol.prepareCreate((rec: FlashcardDeckModel) => {
-      (rec as any)._raw.id = deckId;
-      rec.title = input.title;
-      rec.description = input.description ?? '';
-      rec.updatedAt = now;
-    })
+      const deckRec = this.deckCol.prepareCreate((rec: FlashcardDeckModel) => {
+        (rec as any)._raw.id = deckId;
+        rec.title = input.title;
+        rec.description = input.description ?? '';
+        rec.nextReview = 0;
+        rec.updatedAt = now;
+      })
 
-
-    await wmelonDb.write(async () => {
-      await wmelonDb.batch(deckRec);
-    });
+      await wmelonDb.write(async () => {
+        await wmelonDb.batch(deckRec);
+      });
+    } catch (e) {
+      console.log(e)
+    }
 
     return { deckId };
   }
@@ -153,8 +158,14 @@ export class FlashcardRepository implements IFlashcardRepository {
       rec.updatedAt = now;
     })
 
+    const deck = await this.deckCol.find(input.deckId);
+    const deckPatch = deck.prepareUpdate((rec: FlashcardDeckModel) => {
+      rec.nextReview = nextReview;
+      rec.updatedAt = now;
+    })
+
     await wmelonDb.write(async () => {
-      await wmelonDb.batch(flashcardRec);
+      await wmelonDb.batch(flashcardRec, deckPatch);
     });
 
     return { flashcardId };
@@ -188,12 +199,31 @@ export class FlashcardRepository implements IFlashcardRepository {
 
       const subItems = await this.reviewCol.query(Q.where('flashcard_id', id)).fetch();
 
+      const deck = await this.deckCol.find(item.deckId);
+      const otherFlashcards = await deck.flashcards.fetch();
+
+
       await wmelonDb.write(async () => {
         const deletions = [
           ...subItems.map(i => i.prepareDestroyPermanently()),
           item.prepareDestroyPermanently(),
         ];
-        await wmelonDb.batch(...deletions);
+
+        const remainingNextReviews = otherFlashcards
+          .filter(f => f.id !== id)
+          .map(f => f.nextReview);
+
+
+        const newDeckNextReview = remainingNextReviews.length > 0
+          ? Math.min(...remainingNextReviews)
+          : 0;
+
+        const deckPatch = deck.prepareUpdate(rec => {
+          rec.nextReview = newDeckNextReview;
+          rec.updatedAt = Date.now();
+        });
+
+        await wmelonDb.batch(deckPatch, ...deletions);
       });
     } catch (error) {
       console.log('Error: ', error)
@@ -256,8 +286,6 @@ export class FlashcardRepository implements IFlashcardRepository {
       rec.newDifficulty = reviewed.newDifficulty;
     })
 
-
-
     const fc = await this.flashcardCol.find(flashcard.id);
     const fcPatch = fc.prepareUpdate((rec: FlashcardModel) => {
       rec.difficulty = newState.difficulty;
@@ -269,8 +297,17 @@ export class FlashcardRepository implements IFlashcardRepository {
       rec.updatedAt = now;
     })
 
+    const flashcards = await this.flashcardCol.query(Q.where('deck_id', fc.deckId)).fetch();
     const deck = await this.deckCol.find(fc.deckId);
+
+    let minNextReview = flashcards
+      .filter(currentFc => currentFc.id !== fc.id)
+      .reduce((min, currentFc) => Math.min(min, currentFc.nextReview), Infinity);
+
+    minNextReview = Math.min(minNextReview, newState.nextReview);
+
     const deckPatch = deck.prepareUpdate((rec: FlashcardDeckModel) => {
+      rec.nextReview = minNextReview;
       rec.updatedAt = now;
     })
 

@@ -23,14 +23,14 @@ export default function DeckList({ navigation }: any) {
     handleCreateSubmit,
     handleUpdateSubmit,
     handleDeleteSubmit,
-    items,
+    decks,
   } = useDeckList({ navigation });
 
   return (
     <View style={styles.container}>
       <Header title='Deck list'></Header>
       <FlatList
-        data={items}
+        data={decks}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{

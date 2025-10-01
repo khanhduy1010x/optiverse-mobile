@@ -1,4 +1,3 @@
-import { EventRepeatType, TaskPriorityType, TaskStatusType } from '@/domain/entities/Task.entity';
 import { Model, Query } from '@nozbe/watermelondb';
 import { children, field, relation, text } from '@nozbe/watermelondb/decorators';
 import { Associations } from '@nozbe/watermelondb/Model';
@@ -12,6 +11,7 @@ export class FlashcardDeckModel extends Model {
 
   @text('title') title!: string;
   @text('description') description!: string;
+  @field('next_review') nextReview!: number;
   @field('updated_at') updatedAt!: number;
 
   @children('flashcards') flashcards!: Query<FlashcardModel>

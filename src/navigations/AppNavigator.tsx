@@ -136,12 +136,12 @@ export default function AppNavigator() {
           tabBarHideOnKeyboard: true,
         }}
       >
-        <Tab.Screen name="DashboardStack" component={DashboardStackScreen} options={{ title: 'Dashboard' }} />
+        {/* <Tab.Screen name="DashboardStack" component={DashboardStackScreen} options={{ title: 'Dashboard' }} /> */}
         <Tab.Screen name="TaskStack" component={TaskStackScreen} options={{ title: 'Task' }} />
         <Tab.Screen name="FlashcardStack" component={FlashcardStackScreen} options={{ title: 'Flashcard' }} />
         <Tab.Screen name="NoteStack" component={NoteStackScreen} options={{ title: 'Note' }} />
         <Tab.Screen name="FocusStack" component={FocusStackScreen} options={{ title: 'Focus' }} />
-        <Tab.Screen name="SettingsStack" component={SettingsStackScreen} options={{ title: 'Settings' }} />
+        {/* <Tab.Screen name="SettingsStack" component={SettingsStackScreen} options={{ title: 'Settings' }} /> */}
       </Tab.Navigator>
     </NavigationContainer>
   );
@@ -164,10 +164,11 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         justifyContent: "space-between",
         alignItems: "center",
         paddingHorizontal: 20,
-        paddingVertical: 16,
+        paddingVertical: 12,
         paddingBottom: Math.max(insets.bottom, 16),
         borderTopColor: COLORS.black200,
         borderTopWidth: 1,
+        backgroundColor: COLORS.white900
       }}
     >
       {state.routes.map((route, index) => {

@@ -1,14 +1,10 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { View, Text, Button, FlatList, StyleSheet, Modal, TouchableOpacity, TextInput } from 'react-native';
-import { DeckItem, FlashcardItem } from '@/components/flashcard/CardItem.component';
-import { ButtonIcon } from '@/components/common/Button/Button.component';
-import { Flashcard, FlashcardDeck } from '@/domain/entities/Flashcard.entity';
-import { useDeck, useFlashcard } from '../database/useFlashcard';
-import { formatElapsedTime } from '@/utils/flashcard/time.util';
+import { FlashcardDeck } from '@/domain/entities/Flashcard.entity';
+import { useFlashcard } from '../database/useFlashcard';
 
 export const useAddFlashcard = ({ navigation, route }: any) => {
   const { deckId } = route.params;
-  const { items, getDeck, createFlashcard,  } = useFlashcard(deckId);
+  const { items, getDeck, createFlashcard, } = useFlashcard(deckId);
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
   const [deck, setDeck] = useState<FlashcardDeck>();
@@ -35,7 +31,7 @@ export const useAddFlashcard = ({ navigation, route }: any) => {
     if (deck === undefined) {
       return;
     }
-    
+
     await createFlashcard({
       deckId: deck.id,
       front,
