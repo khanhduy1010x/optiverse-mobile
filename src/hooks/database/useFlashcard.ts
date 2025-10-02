@@ -14,8 +14,9 @@ export function useDeck() {
           id: m.id,
           title: m.title,
           description: m.description,
+          nextReview: m.nextReview,
+          updatedAt: m.updatedAt,
           flashcards: m.flashcards,
-          updatedAt: m.updatedAt
         })))
       );
       return () => sub.unsubscribe?.();
@@ -25,6 +26,7 @@ export function useDeck() {
 
   return {
     items,
+    getList: () => repo.listDeck(),
     createDeck: (input: FlashcardDeckInput) => repo.createDeck(input),
     updateDeck: (id: string, input: FlashcardDeckInput) => repo.updateDeck(id, input),
     removeDeck: (id: string) => repo.deleteDeck(id),
@@ -66,6 +68,7 @@ export function useFlashcard(deckId: string) {
     getDeck: (id: string) => repo.getDeck(id),
     getLearnList: (deckId: string) => repo.getLearnList(deckId),
     createFlashcard: (input: FlashcardInput) => repo.createFlashcard(input),
+    importFlashcards: (input: FlashcardInput[]) => repo.importFlashcards(input),
     updateFlashcard: (id: string, input: FlashcardInput) => repo.updateFlashcard(id, input),
     removeFlashcard: (id: string) => repo.deleteFlashcard(id),
     reviewFlashcard: (flashcard: Flashcard, input: ReviewInput) => repo.review(flashcard, input)

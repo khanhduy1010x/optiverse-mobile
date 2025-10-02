@@ -11,51 +11,58 @@ export default function FlashcardList({ navigation, route }: any) {
 
   const {
     renderItem,
+    renderHeader,
     selectedFlashcard,
     modalDeleteVisible,
     setModalDeleteVisible,
     modalTooltipVisible,
     setModalTooltipVisible,
-    items,
+    dueFlashcards,
+    learnedFlashcards,
     deck,
-    handleDeleteSubmit
+    handleDeleteSubmit,
+    pickFile
   } = useFlashcardList({ navigation, route });
 
   return (
     <View style={styles.container}>
-      <Header title={'Deck'} hasBack={true}></Header>
+      <Header title={'Deck'} hasBack={true} menu={{
+        items: [
+          {
+            label: "Import",
+            onPress: () => pickFile()
+          },
+        ]
+      }}></Header>
 
       <FlatList
-        data={items}
+        data={dueFlashcards}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{
           gap: 20,
-          padding: 8
+          padding: 8,
         }}
-        ListHeaderComponent={(() => (
-          <View style={{
-            gap: 12,
-            paddingBottom: 12,
-            pointerEvents: 'auto'
-          }}>
-            <DeckItem
-              title={deck?.title ?? 'Deck'}
-              learningCount={0}
-              newCount={0}
-              reviewingCount={0}
-              updatedAt={deck?.updatedAt ?? Date.now()}
-            />
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Learn', { deckId: deck?.id })}
-              style={[styles.saveButton, {
-                width: '100%'
-              }]}
-            >
-              <Text style={styles.buttonText}>Learn</Text>
-            </TouchableOpacity>
-          </View>
-        ))()}
+        ListHeaderComponent={renderHeader}
+        ListFooterComponent={(() => (<FlatList
+          data={learnedFlashcards}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id}
+          style={{
+            marginTop: dueFlashcards.length > 0 ? 0 : -16,
+            gap: 20,
+          }}
+          ListHeaderComponent={<View>
+            {
+              dueFlashcards.length > 0 && <Text style={{
+                color: COLORS.black500,
+                fontWeight: 'bold',
+                marginBottom: -8,
+              }}>Learned ({learnedFlashcards.length})</Text>
+            }
+          </View>}
+        />))()}
+
       />
 
       <ButtonIcon onPress={() => navigation.navigate('Add Flashcard', { deckId: deck?.id })} iconName='add'></ButtonIcon>

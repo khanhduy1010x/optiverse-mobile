@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createStackNavigator, TransitionPresets } from '@react-navigation/stack';
 
 import Dashboard from '../pages/Dashboard/Dashboard.page';
 import Settings from '../pages/Setting/Settings.page';
@@ -60,14 +60,17 @@ function FlashcardStackScreen() {
   return (
     <FlashcardStack.Navigator screenOptions={
       {
-        headerShown: false
+        headerShown: false,
+        
       }
     }>
       <FlashcardStack.Screen name="Deck List" component={DeckList} />
       <FlashcardStack.Screen name="Flashcard List" component={FlashcardList} />
       <FlashcardStack.Screen name="Add Flashcard" component={AddFlashcard} />
       <FlashcardStack.Screen name="Edit Flashcard" component={EditFlashcard} />
-      <FlashcardStack.Screen name='Learn' component={LearnFlashcard}/>
+      <FlashcardStack.Screen name='Learn' component={LearnFlashcard} options={{
+        ...TransitionPresets.SlideFromRightIOS
+      }}/>
     </FlashcardStack.Navigator>
   );
 }
@@ -133,18 +136,25 @@ export default function AppNavigator() {
           tabBarHideOnKeyboard: true,
         }}
       >
-        <Tab.Screen name="DashboardStack" component={DashboardStackScreen} options={{ title: 'Dashboard' }} />
+        {/* <Tab.Screen name="DashboardStack" component={DashboardStackScreen} options={{ title: 'Dashboard' }} /> */}
         <Tab.Screen name="TaskStack" component={TaskStackScreen} options={{ title: 'Task' }} />
         <Tab.Screen name="FlashcardStack" component={FlashcardStackScreen} options={{ title: 'Flashcard' }} />
         <Tab.Screen name="NoteStack" component={NoteStackScreen} options={{ title: 'Note' }} />
         <Tab.Screen name="FocusStack" component={FocusStackScreen} options={{ title: 'Focus' }} />
-        <Tab.Screen name="SettingsStack" component={SettingsStackScreen} options={{ title: 'Settings' }} />
+        {/* <Tab.Screen name="SettingsStack" component={SettingsStackScreen} options={{ title: 'Settings' }} /> */}
       </Tab.Navigator>
     </NavigationContainer>
   );
 }
 
 function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const focusedKey = state.routes[state.index].key;
+  const focusedOpts = descriptors[focusedKey]?.options;
+
+  // If screen require hide the tabbar (display: 'none')
+  if (focusedOpts?.tabBarStyle && (focusedOpts.tabBarStyle as any).display === 'none') {
+    return null;
+  }
   const insets = useSafeAreaInsets();
 
   return (
@@ -154,10 +164,11 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         justifyContent: "space-between",
         alignItems: "center",
         paddingHorizontal: 20,
-        paddingVertical: 16,
+        paddingVertical: 12,
         paddingBottom: Math.max(insets.bottom, 16),
         borderTopColor: COLORS.black200,
         borderTopWidth: 1,
+        backgroundColor: COLORS.white900
       }}
     >
       {state.routes.map((route, index) => {

@@ -1,29 +1,26 @@
 import COLORS from '@/constants/colors.constant';
+import { Flashcard, FlashcardDeck } from '@/domain/entities/Flashcard.entity';
 import { formatElapsedTime } from '@/utils/flashcard/time.util';
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TouchableOpacityProps } from 'react-native';
 
 interface DeckItemProps extends TouchableOpacityProps {
-  title: string;
-  newCount: number;
-  learningCount: number;
-  reviewingCount: number;
-  updatedAt: number;
+  item: FlashcardDeck;
 }
 
-export const DeckItem: React.FC<DeckItemProps> = ({ title, newCount, learningCount, reviewingCount, updatedAt, ...props }) => {
-  const getTimeSinceUpdate = () => {
+export const DeckItem: React.FC<DeckItemProps> = ({ item, ...props }) => {
+  const getNextReviewTime = () => {
     const currentTime = Date.now();
-    const timeDifference = currentTime - updatedAt;
+    const timeDifference = item.nextReview - currentTime;
     const second = Math.floor(timeDifference / 1000);
-    return formatElapsedTime(second);
+    return timeDifference > 0 ? formatElapsedTime(second) : 'Now';
   }
 
   return (
     <TouchableOpacity style={deckStyles.card} {...props}>
       <View style={deckStyles.cardHeader}>
-        <Text style={deckStyles.title}>{title}</Text>
-        <Text style={deckStyles.lastReview}>Last update {getTimeSinceUpdate()}</Text>
+        <Text style={deckStyles.title}>{item.title}</Text>
+        <Text style={deckStyles.lastReview}>Next review: {getNextReviewTime()}</Text>
       </View>
       {/* <View style={deckStyles.cardFooter}>
         <View style={[deckStyles.footerItem, {
@@ -47,17 +44,16 @@ export const DeckItem: React.FC<DeckItemProps> = ({ title, newCount, learningCou
 };
 
 interface FlashcardItemProps extends TouchableOpacityProps {
-  front: string;
-  back: string;
+  item: Flashcard
 }
 
-export const FlashcardItem: React.FC<FlashcardItemProps> = ({ front, back, ...props }) => {
+export const FlashcardItem: React.FC<FlashcardItemProps> = ({ item, ...props }) => {
 
   return (
     <TouchableOpacity style={flashcardStyles.card} {...props}>
       <View style={flashcardStyles.container}>
-        <Text style={flashcardStyles.front}>{front}</Text>
-        <Text style={flashcardStyles.back}>{back}</Text>
+        <Text style={flashcardStyles.front}>{item.front}</Text>
+        <Text style={flashcardStyles.back}>{item.back}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -91,7 +87,8 @@ const deckStyles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 100,
     paddingHorizontal: 8,
-    paddingVertical: 4
+    paddingVertical: 4,
+    minWidth: 100
   },
   footerText: {
     fontSize: 12,

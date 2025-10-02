@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import { View, Text, Button, FlatList, StyleSheet, Modal, TouchableOpacity, TextInput } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { StyleSheet, } from 'react-native';
 import { DeckItem } from '@/components/flashcard/CardItem.component';
-import { ButtonIcon } from '@/components/common/Button/Button.component';
 import { FlashcardDeck } from '@/domain/entities/Flashcard.entity';
 import { useDeck } from '../database/useFlashcard';
-import { formatElapsedTime } from '@/utils/flashcard/time.util';
+import { useFocusEffect } from '@react-navigation/native';
 
 export const useDeckList = ({ navigation }: any) => {
   const [modalCreateVisible, setModalCreateVisible] = useState(false);
@@ -13,15 +12,23 @@ export const useDeckList = ({ navigation }: any) => {
   const [modalTooltipVisible, setModalTooltipVisible] = useState(false);
   const [selectedDeck, setSelectedDeck] = useState<FlashcardDeck | undefined>();
   const [title, setTitle] = useState('');
-  const { items, createDeck, updateDeck, removeDeck } = useDeck();
+  const { items, createDeck, updateDeck, removeDeck, getList } = useDeck();
+  const [decks, setDecks] = useState<FlashcardDeck[]>([])
+
+  const fetchDecks = async () => {
+    const deckList = await getList();
+    setDecks(deckList);
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchDecks();
+    }, [items])
+  )
 
   const renderItem = ({ item }: { item: FlashcardDeck }) => (
     <DeckItem
-      title={item.title}
-      newCount={0}
-      learningCount={0}
-      reviewingCount={0}
-      updatedAt={item.updatedAt}
+      item={item}
       onPress={() => {
         navigation.navigate('Flashcard List', { deckId: item.id });
       }}
@@ -88,65 +95,6 @@ export const useDeckList = ({ navigation }: any) => {
     handleCreateSubmit,
     handleUpdateSubmit,
     handleDeleteSubmit,
-    items,
+    decks,
   }
 }
-
-const styles = StyleSheet.create({
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    textAlign: 'center'
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)', // Màu nền mờ
-  },
-  modalContent: {
-    width: 300,
-    padding: 20,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 20,
-  },
-  input: {
-    width: '100%',
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 5,
-    marginBottom: 20,
-  },
-  buttonsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-  },
-  cancelButton: {
-    backgroundColor: '#ccc',
-    padding: 10,
-    borderRadius: 5,
-    width: '45%',
-    textAlign: 'center'
-  },
-  saveButton: {
-    backgroundColor: '#28a745',
-    padding: 10,
-    borderRadius: 5,
-    width: '45%',
-  },
-  actionButton: {
-    backgroundColor: '#28a745',
-    padding: 10,
-    borderRadius: 5,
-    width: '80%',
-    marginBottom: 10,
-  },
-});
