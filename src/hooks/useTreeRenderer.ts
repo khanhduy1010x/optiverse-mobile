@@ -1,10 +1,17 @@
-import { FolderNode } from '@/domain/entities/Folder.entity';
-import { Note } from '@/domain/entities/Note.entity';
+import { FolderNode } from "@/domain/entities/Folder.entity";
+import { Note } from "@/domain/entities/Note.entity";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import {
+  getFolderTree,
+  getRootNote,
+} from "@/redux/selectors/folderNoteUI.selector";
+import { loadFolderTreeThunk } from "@/redux/slices/folderNoteUI.slice";
+import { useEffect } from "react";
 
 interface TreeNodeData {
   key: string;
   item: FolderNode | Note;
-  type: 'folder' | 'note';
+  type: "folder" | "note";
   level: number;
   isLast: boolean;
   parentLines: boolean[];
@@ -16,11 +23,10 @@ interface TreeNodeData {
 
 export interface UseTreeRendererProps {
   folderTree: FolderNode[];
-  rootNotes: Note[];
   expandedFolders: Set<string>;
   selectedNoteId?: string;
   selectedFolderId?: string;
-  lastSelectedType: 'note' | 'folder' | null;
+  lastSelectedType: "note" | "folder" | null;
   onSelectNote: (note: Note) => void;
   onSelectFolder: (folderId: string) => void;
   onToggleFolder: (folderId: string) => void;
@@ -31,13 +37,11 @@ export interface UseTreeRendererProps {
   onLongPressFolder: (folder: FolderNode) => void;
   onLongPressNote: (note: Note) => void;
   editingItemId: string | null;
-  editingItemType: 'note' | 'folder' | null;
+  editingItemType: "note" | "folder" | null;
   onCancelEdit: () => void;
 }
 
 export const useTreeRenderer = ({
-  folderTree,
-  rootNotes,
   expandedFolders,
   selectedNoteId,
   selectedFolderId,
@@ -45,8 +49,6 @@ export const useTreeRenderer = ({
   onSelectNote,
   onSelectFolder,
   onToggleFolder,
-  onDeleteFolder,
-  onDeleteNote,
   onRenameFolder,
   onRenameNote,
   onLongPressFolder,
@@ -55,6 +57,13 @@ export const useTreeRenderer = ({
   editingItemType,
   onCancelEdit,
 }: UseTreeRendererProps) => {
+  const dispatch = useAppDispatch();
+  const folderTree = useAppSelector(getFolderTree);
+  const rootNotes: Note[] = useAppSelector(getRootNote);
+  useEffect(() => {
+    dispatch(loadFolderTreeThunk());
+  }, [dispatch]);
+
   const buildTreeNodeData = (
     node: FolderNode,
     level: number,
@@ -68,20 +77,20 @@ export const useTreeRenderer = ({
     items.push({
       key: `folder-${node.id}`,
       item: node,
-      type: 'folder',
+      type: "folder",
       level,
       isLast,
       parentLines,
       isExpanded,
-      isSelected: lastSelectedType === 'folder' && selectedFolderId === node.id,
-      isEditing: editingItemId === node.id && editingItemType === 'folder',
+      isSelected: lastSelectedType === "folder" && selectedFolderId === node.id,
+      isEditing: editingItemId === node.id && editingItemType === "folder",
       hasChildren,
     });
 
     if (isExpanded) {
       const allChildren = [
-        ...node.children.map((child) => ({ type: 'folder', item: child })),
-        ...node.notes.map((note) => ({ type: 'note', item: note })),
+        ...node.children.map((child) => ({ type: "folder", item: child })),
+        ...node.notes.map((note) => ({ type: "note", item: note })),
       ];
 
       allChildren.forEach((child, index) => {
@@ -89,7 +98,7 @@ export const useTreeRenderer = ({
         const nextParentLines =
           level === 0 ? parentLines : [...parentLines, !isLast];
 
-        if (child.type === 'folder') {
+        if (child.type === "folder") {
           items.push(
             ...buildTreeNodeData(
               child.item as FolderNode,
@@ -103,12 +112,13 @@ export const useTreeRenderer = ({
           items.push({
             key: `note-${note.id}`,
             item: note,
-            type: 'note',
+            type: "note",
             level: level + 1,
             isLast: isLastChild,
             parentLines: nextParentLines,
-            isSelected: lastSelectedType === 'note' && selectedNoteId === note.id,
-            isEditing: editingItemId === note.id && editingItemType === 'note',
+            isSelected:
+              lastSelectedType === "note" && selectedNoteId === note.id,
+            isEditing: editingItemId === note.id && editingItemType === "note",
           });
         }
       });
@@ -119,7 +129,7 @@ export const useTreeRenderer = ({
 
   const buildRootItemsData = (): TreeNodeData[] => {
     const items: TreeNodeData[] = [];
-
+    if (!folderTree) return [];
     folderTree.forEach((folder, index) => {
       const isLast = index === folderTree.length - 1 && rootNotes.length === 0;
       items.push(...buildTreeNodeData(folder, 0, isLast, []));
@@ -130,12 +140,12 @@ export const useTreeRenderer = ({
       items.push({
         key: `root-note-${note.id}`,
         item: note,
-        type: 'note',
+        type: "note",
         level: 0,
         isLast,
         parentLines: [],
-        isSelected: lastSelectedType === 'note' && selectedNoteId === note.id,
-        isEditing: editingItemId === note.id && editingItemType === 'note',
+        isSelected: lastSelectedType === "note" && selectedNoteId === note.id,
+        isEditing: editingItemId === note.id && editingItemType === "note",
       });
     });
 

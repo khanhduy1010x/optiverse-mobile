@@ -1,4 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
+import { useNote } from "./database/useNote";
+import { useAppSelector } from "@/redux/hook";
+import {
+  lastSelectedType,
+  selectedFolderId,
+  selectedNoteId,
+} from "@/redux/selectors/folderNoteUI.selector";
+import { useFolder } from "./database/useFolder";
 
 export interface UseRenameModalProps {
   visible: boolean;
@@ -13,7 +21,13 @@ export const useRenameModal = ({
   onRename,
   onClose,
 }: UseRenameModalProps) => {
-  const [newName, setNewName] = useState('');
+  const { updateNote } = useNote();
+  const { updateFolder } = useFolder();
+
+  const currentType = useAppSelector(lastSelectedType);
+  const currentNoteId = useAppSelector(selectedNoteId);
+  const currentFolderId = useAppSelector(selectedFolderId);
+  const [newName, setNewName] = useState("");
 
   useEffect(() => {
     if (visible) {
@@ -21,9 +35,22 @@ export const useRenameModal = ({
     }
   }, [visible, currentName]);
 
-  const handleRename = () => {
+  const handleRename = async () => {
     if (newName.trim() && newName.trim() !== currentName) {
-      onRename(newName.trim());
+      switch (currentType) {
+        case "note":
+          currentNoteId &&
+            (await updateNote(currentNoteId, {
+              title: newName,
+              updatedAt: Date.now(),
+            }));
+        case "folder":
+          currentFolderId &&
+            (await updateFolder(currentFolderId, {
+              title: newName,
+              updatedAt: Date.now(),
+            }));
+      }
     }
     onClose();
   };

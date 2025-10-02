@@ -1,32 +1,36 @@
-import { useState } from 'react';
-import { FolderNode } from '@/domain/entities/Folder.entity';
-import { Note } from '@/domain/entities/Note.entity';
+import { useState } from "react";
+import { Folder, FolderNode } from "@/domain/entities/Folder.entity";
+import { Note } from "@/domain/entities/Note.entity";
+import { useAppDispatch } from "@/redux/hook";
+import { setNote } from "@/redux/slices/note.slice";
+import {
+  selectFolder,
+  selectNote,
+  showContextMenu,
+} from "@/redux/slices/folderNoteUI.slice";
+import { useSelector } from "react-redux";
+import { RootState } from "@/redux/store";
 
 export interface UseTreeItemProps {
   item: FolderNode | Note;
-  type: 'folder' | 'note';
+  type: "folder" | "note";
   isEditing?: boolean;
   onRename?: (newName: string) => void;
   onCancelEdit?: () => void;
-  onPress?: () => void;
-  onToggle?: () => void;
 }
 
 export const useTreeItem = ({
   item,
   type,
-  isEditing = false,
   onRename,
   onCancelEdit,
-  onPress,
-  onToggle,
-  
 }: UseTreeItemProps) => {
   const [isPressed, setIsPressed] = useState(false);
   const [editingName, setEditingName] = useState(item.title);
+  const dispatch = useAppDispatch();
 
   const getItemCount = () => {
-    if (type === 'folder') {
+    if (type === "folder") {
       const folder = item as FolderNode;
       return folder.children.length + folder.notes.length;
     }
@@ -34,26 +38,22 @@ export const useTreeItem = ({
   };
 
   const hasChildren = () => {
-    if (type === 'folder') {
+    if (type === "folder") {
       const folder = item as FolderNode;
       return folder.children.length > 0 || folder.notes.length > 0;
     }
     return false;
   };
 
-  const getItemTitle = () => {
-    return item.title;
-  };
-
-  const handlePress = () => {
-    if (isEditing) return;
-    
-    if (onPress) {
-      onPress();
-    }
-    
-    if (type === 'folder' && hasChildren() && onToggle) {
-      onToggle();
+  const handleSelect = (
+    type: string,
+    idFolder: string | null = null,
+    note: Note | null
+  ) => {
+    if (idFolder && type == "folder") {
+      dispatch(selectFolder(idFolder));
+    } else if (note && type != "folder") {
+      dispatch(selectNote(note));
     }
   };
 
@@ -69,6 +69,10 @@ export const useTreeItem = ({
     }
   };
 
+  const handleShowContextMenu = () => {
+    dispatch(showContextMenu({ item, type }));
+  };
+
   return {
     isPressed,
     setIsPressed,
@@ -76,9 +80,9 @@ export const useTreeItem = ({
     setEditingName,
     getItemCount,
     hasChildren,
-    getItemTitle,
-    handlePress,
     handleSubmitEditing,
     handleBlur,
+    handleSelect,
+    handleShowContextMenu,
   };
 };

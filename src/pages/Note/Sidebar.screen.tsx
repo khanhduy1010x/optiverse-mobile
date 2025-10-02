@@ -12,6 +12,9 @@ import TreeRenderer from './TreeRenderer/TreeRenderer.screen';
 import ContextMenu from '@/pages/Note/ContextMenu/ContextMenu.screen';
 
 import { SidebarProps } from '@/types/Note/Slidebar.props';
+import { useAppDispatch, useAppSelector } from '@/redux/hook';
+import { isActiveContextMenu } from '@/redux/selectors/folderNoteUI.selector';
+import { hiddenContextMenu } from '@/redux/slices/folderNoteUI.slice';
 
 
 
@@ -26,7 +29,7 @@ export default function Sidebar({ onSelectNote, selectedNoteId }: SidebarProps) 
     expandedFolders,
     selectedFolderId,
     lastSelectedType,
-    showContextMenu,
+    // showContextMenu,
     contextItem,
     editingItemId,
     editingItemType,
@@ -41,17 +44,17 @@ export default function Sidebar({ onSelectNote, selectedNoteId }: SidebarProps) 
     handleRenameFolder,
     handleRenameNote,
     toggleFolder,
-    openFolder,
+    // openFolder,
     onSelectNote: handleSelectNote,
-    handleLongPressFolder,
-    handleLongPressNote,
-    handleContextMenuRename,
+    // handleLongPressFolder,
+    // handleLongPressNote,
+    // handleContextMenuRename,
     handleContextMenuDelete,
-    handleInlineRename,
     handleCancelEdit,
-    closeModals,
+    // closeModals,
   } = useSidebar({ onSelectNote, selectedNoteId });
-
+  const showContextMenu = useAppSelector(isActiveContextMenu);
+  const dispatch = useAppDispatch()
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -133,18 +136,15 @@ export default function Sidebar({ onSelectNote, selectedNoteId }: SidebarProps) 
           folderTree={folderTree}
           rootNotes={rootNotes}
           expandedFolders={expandedFolders}
-          selectedNoteId={selectedNoteId}
-          selectedFolderId={selectedFolderId}
-          lastSelectedType={lastSelectedType}
           onSelectNote={handleSelectNote}
-          onSelectFolder={openFolder}
+          onSelectFolder={() => { }}
           onToggleFolder={toggleFolder}
           onDeleteFolder={handleDeleteFolder}
           onDeleteNote={handleDeleteNote}
-          onRenameFolder={(folderId, newName) => handleInlineRename(folderId, 'folder', newName)}
-          onRenameNote={(noteId, newName) => handleInlineRename(noteId, 'note', newName)}
-          onLongPressFolder={handleLongPressFolder}
-          onLongPressNote={handleLongPressNote}
+          onRenameFolder={() => { }}
+          onRenameNote={() => { }}
+          onLongPressFolder={() => { }}
+          onLongPressNote={() => { }}
           editingItemId={editingItemId}
           editingItemType={editingItemType}
           onCancelEdit={handleCancelEdit}
@@ -153,11 +153,10 @@ export default function Sidebar({ onSelectNote, selectedNoteId }: SidebarProps) 
 
       <ContextMenu
         visible={showContextMenu}
-        onClose={closeModals}
-        onRename={handleContextMenuRename}
+        onClose={() => { dispatch(hiddenContextMenu()) }}
+        onRename={() => { }}
         onDelete={handleContextMenuDelete}
-        itemType={contextItem?.type || 'note'}
-        itemName={contextItem?.item.title || ''}
+
       />
 
 

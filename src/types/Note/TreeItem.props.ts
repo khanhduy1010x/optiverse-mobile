@@ -3,7 +3,7 @@ import { Note } from "@/domain/entities/Note.entity";
 
 export interface TreeItemProps {
   item: FolderNode | Note;
-  type: 'folder' | 'note';
+  type: "folder" | "note";
   level: number;
   isLast?: boolean;
   parentLines?: boolean[];

@@ -4,7 +4,6 @@ import {
   StyleSheet,
   Dimensions,
   TouchableOpacity,
-  Text,
   LayoutAnimation,
   Platform,
   UIManager,
@@ -31,22 +30,37 @@ export default function Note() {
 
   return (
     <View style={styles.container}>
+      {/* Editor */}
       <View style={styles.editor}>
         <Editor selectedNote={selectedNote} onNoteUpdate={handleNoteUpdate} />
       </View>
 
+      {isOpen && (
+        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={handleToggleSidebar} />
+      )}
+
+      {/* Sidebar */}
       {isOpen && (
         <View style={[styles.sidebar, { width: SIDEBAR_WIDTH }]}>
           <Sidebar onSelectNote={handleSelectNote} selectedNoteId={selectedNote?.id} />
         </View>
       )}
 
+      {/* Toggle Button */}
       <TouchableOpacity
         style={[styles.toggleButton, { left: isOpen ? SIDEBAR_WIDTH : 0 }]}
         onPress={handleToggleSidebar}
       >
-        <Text style={styles.toggleText}>{isOpen ? <Icon name="chevron" size={16} color={'#fff'}   style={{ transform: [{ rotate: '180deg'  }] }}/> : <Icon name="chevron"   
-  size={16} color={'#fff'} />}</Text>
+        {isOpen ? (
+          <Icon
+            name="chevron"
+            size={16}
+            color={'#000000'}
+            style={{ transform: [{ rotate: '180deg' }] }}
+          />
+        ) : (
+          <Icon name="chevron" size={16} color={'#000000'} />
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -67,9 +81,18 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: '#f5f5f5',
-    borderRightWidth: 1,
-    borderRightColor: '#ddd',
-    zIndex: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#ddd',
+    zIndex: 20,
+  },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    zIndex: 15,
   },
   toggleButton: {
     position: 'absolute',
@@ -81,9 +104,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderTopRightRadius: 6,
     borderBottomRightRadius: 6,
-    zIndex: 20,
-  },
-  toggleText: {
-    fontSize: 14,
+    zIndex: 25,
   },
 });

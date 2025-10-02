@@ -5,9 +5,7 @@ export interface TreeRendererProps {
   folderTree: FolderNode[];
   rootNotes: Note[];
   expandedFolders: Set<string>;
-  selectedNoteId?: string;
-  selectedFolderId?: string;
-  lastSelectedType: 'note' | 'folder' | null;
+
   onSelectNote: (note: Note) => void;
   onSelectFolder: (folderId: string) => void;
   onToggleFolder: (folderId: string) => void;
@@ -18,6 +16,6 @@ export interface TreeRendererProps {
   onLongPressFolder: (folder: FolderNode) => void;
   onLongPressNote: (note: Note) => void;
   editingItemId?: string;
-  editingItemType?: 'folder' | 'note';
+  editingItemType?: "folder" | "note";
   onCancelEdit: () => void;
 }

@@ -1,14 +1,18 @@
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import TreeItem from '../TreeItem/TreeItem.screen';
 import { FolderNode } from '@/domain/entities/Folder.entity';
 import { Note } from '@/domain/entities/Note.entity';
 import { TreeRendererProps } from '@/types/Note/TreeRender.props';
 import { useTreeRenderer } from '@/hooks/useTreeRenderer';
+import { useAppDispatch } from '@/redux/hook';
+import { loadFolderTreeThunk } from '@/redux/slices/folderNoteUI.slice';
 
 
 const TreeRenderer: React.FC<TreeRendererProps> = (props) => {
   const { treeData, handlers } = useTreeRenderer(props as any);
+
+
   const renderTreeItems = () => {
     return treeData.map((nodeData) => {
       const {
@@ -19,11 +23,9 @@ const TreeRenderer: React.FC<TreeRendererProps> = (props) => {
         isLast,
         parentLines,
         isExpanded,
-        isSelected,
         isEditing,
         hasChildren,
       } = nodeData;
-
       if (type === 'folder') {
         const folder = item as FolderNode;
         return (
@@ -38,7 +40,6 @@ const TreeRenderer: React.FC<TreeRendererProps> = (props) => {
             onLongPress={() => handlers.onLongPressFolder(folder)}
             onToggle={hasChildren ? () => handlers.onToggleFolder(folder.id) : undefined}
             isExpanded={isExpanded}
-            isSelected={isSelected}
             isEditing={isEditing}
             onRename={(newName) => handlers.onRenameFolder(folder.id, newName)}
             onCancelEdit={handlers.onCancelEdit}
@@ -56,7 +57,6 @@ const TreeRenderer: React.FC<TreeRendererProps> = (props) => {
             parentLines={parentLines}
             onPress={() => handlers.onSelectNote(note)}
             onLongPress={() => handlers.onLongPressNote(note)}
-            isSelected={isSelected}
             isEditing={isEditing}
             onRename={(newName) => handlers.onRenameNote(note.id, newName)}
             onCancelEdit={handlers.onCancelEdit}
@@ -66,7 +66,13 @@ const TreeRenderer: React.FC<TreeRendererProps> = (props) => {
     });
   };
 
-  return <View>{renderTreeItems()}</View>;
+  return <View style={styles.container}>{renderTreeItems()}</View>;
 };
 
+const styles = StyleSheet.create({
+  container: {
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+  }
+});
 export default TreeRenderer;

@@ -10,15 +10,16 @@ import {
 import Icon from '../../../components/common/Icon/Icon.component';
 
 import { ContextMenuProps } from '@/types/Note/ContextMenu.props';
+import { useAppSelector } from '@/redux/hook';
+import { itemContextMenu } from '@/redux/selectors/folderNoteUI.selector';
 
 const ContextMenu: React.FC<ContextMenuProps> = ({
   visible,
   onClose,
   onRename,
   onDelete,
-  itemType,
-  itemName,
 }) => {
+  const item = useAppSelector(itemContextMenu);
   return (
     <Modal
       visible={visible}
@@ -30,15 +31,15 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
         <View style={styles.menu}>
           <View style={styles.header}>
             <Icon
-              name={itemType === 'folder' ? 'folder' : 'noteFile'}
+              name={item?.type === 'folder' ? 'folder' : 'noteFile'}
               size={16}
-              color={itemType === 'folder' ? '#FFA500' : '#4A90E2'}
+              color={item?.type === 'folder' ? '#FFA500' : '#4A90E2'}
             />
             <Text style={styles.itemName} numberOfLines={1}>
-              {itemName}
+              {item?.item.title}
             </Text>
           </View>
-          
+
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
@@ -49,7 +50,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
             <Icon name="edit" size={16} color="#666" />
             <Text style={styles.menuText}>Đổi tên</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity
             style={[styles.menuItem, styles.deleteItem]}
             onPress={() => {
@@ -60,7 +61,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
             <Icon name="delete" size={16} color="#FF4444" />
             <Text style={[styles.menuText, styles.deleteText]}>Xóa</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity
             style={[styles.menuItem, styles.cancelItem]}
             onPress={onClose}

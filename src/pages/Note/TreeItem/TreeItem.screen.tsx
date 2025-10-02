@@ -10,22 +10,30 @@ import Icon from '@/components/common/Icon/Icon.component';
 
 import { TreeItemProps } from '@/types/Note/TreeItem.props';
 import { useTreeItem } from '@/hooks/useTreeItem';
+import { useSelector } from 'react-redux';
+import {
+  lastSelectedType,
+  selectedFolderId,
+  selectedNoteId,
+} from '@/redux/selectors/folderNoteUI.selector';
 
-const TreeItem: React.FC<TreeItemProps> = ({
-  item,
-  type,
-  level,
-  isLast = false,
-  parentLines = [],
-  onPress,
-  onLongPress,
-  onToggle,
-  isExpanded = false,
-  isSelected = false,
-  isEditing = false,
-  onRename,
-  onCancelEdit,
-}) => {
+const INDENT = 20;
+const TRANSLATE_X = 3;
+
+const TreeItem: React.FC<TreeItemProps> = (props) => {
+  const {
+    item,
+    type,
+    level,
+    isLast = false,
+    parentLines = [],
+    onToggle,
+    isExpanded = false,
+    isEditing = false,
+    onRename,
+    onCancelEdit,
+  } = props;
+
   const {
     isPressed,
     setIsPressed,
@@ -33,19 +41,22 @@ const TreeItem: React.FC<TreeItemProps> = ({
     setEditingName,
     getItemCount,
     hasChildren,
-    getItemTitle,
-    handlePress,
     handleSubmitEditing,
     handleBlur,
+    handleSelect,
+    handleShowContextMenu
   } = useTreeItem({
     item,
     type,
-    isEditing,
     onRename,
     onCancelEdit,
-    onPress,
-    onToggle,
   });
+
+  const activeNoteId = useSelector(selectedNoteId);
+  const activeFolderId = useSelector(selectedFolderId);
+  const lastActiveType = useSelector(lastSelectedType);
+
+  const isSelected = activeNoteId === item.id || activeFolderId === item.id;
 
   const renderConnectingLines = () => {
     const lines = [];
@@ -61,7 +72,12 @@ const TreeItem: React.FC<TreeItemProps> = ({
     if (level > 0) {
       lines.push(
         <View key={`col-${level}`} style={styles.levelContainer}>
-          <View style={styles.verticalTop} />
+          <View
+            style={[
+              styles.verticalTop,
+              level === 1 && !isLast && { marginTop: 6 },
+            ]}
+          />
           <View style={styles.horizontalLine} />
           {!isLast && <View style={styles.verticalBottom} />}
         </View>
@@ -71,29 +87,23 @@ const TreeItem: React.FC<TreeItemProps> = ({
     return lines;
   };
 
-
-
   return (
     <TouchableOpacity
-      style={[
-        styles.container,
-        level === 0 && styles.rootContainer,
-        
-      ]}
-      onPress={handlePress}
-      onLongPress={isEditing ? undefined : onLongPress}
+      style={[styles.container]}
+      onPress={() => handleSelect(type, item.id, item)}
+      onLongPress={isEditing ? undefined : () => handleShowContextMenu()}
       onPressIn={() => setIsPressed(true)}
       onPressOut={() => setIsPressed(false)}
       activeOpacity={1}
     >
-      <View style={styles.content}>
+      <View style={styles.rowContainer}>
         <View style={styles.linesContainer}>{renderConnectingLines()}</View>
 
         <View
           style={[
             styles.itemContent,
             level === 0 && styles.rootItemContent,
-            isSelected && styles.selectedItemContent,
+            isSelected && lastActiveType === type && styles.selectedItemContent,
             isPressed && styles.pressedItemContent,
           ]}
         >
@@ -102,6 +112,7 @@ const TreeItem: React.FC<TreeItemProps> = ({
             size={16}
             color={type === 'folder' ? '#FFA500' : '#4A90E2'}
           />
+
           {isEditing ? (
             <TextInput
               style={[styles.itemText, styles.editingInput]}
@@ -113,8 +124,12 @@ const TreeItem: React.FC<TreeItemProps> = ({
               selectTextOnFocus
             />
           ) : (
-            <Text style={styles.itemText}>
-              {getItemTitle()}
+            <Text
+              style={styles.itemText}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {item.title}
               {type === 'folder' && getItemCount() > 0 && (
                 <Text style={styles.countText}> ({getItemCount()})</Text>
               )}
@@ -122,13 +137,13 @@ const TreeItem: React.FC<TreeItemProps> = ({
           )}
 
           {type === 'folder' && hasChildren() && (
-            <View style={styles.toggleButton}>
+            <TouchableOpacity onPress={onToggle} style={styles.toggleButton}>
               <Icon
                 name={isExpanded ? 'unfoldLess' : 'unfoldMore'}
                 size={14}
                 color="#666"
               />
-            </View>
+            </TouchableOpacity>
           )}
         </View>
       </View>
@@ -141,115 +156,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     width: '100%',
   },
-
-  content: {
+  rowContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingRight: 12,
   },
-
   linesContainer: {
     flexDirection: 'row',
     alignItems: 'stretch',
   },
-
   levelContainer: {
-    width: 20,
+    width: INDENT,
     height: 45,
     position: 'relative',
     alignItems: 'center',
   },
-
-  verticalTop: {
-    position: 'absolute',
-    left: '50%',
-    top: -7,
-    height: 28,
-    width: 2,
-    backgroundColor: '#ccc',
-  },
-
-  verticalBottom: {
-    position: 'absolute',
-    left: '50%',
-    top: 21,
-    height: 21,
-    width: 2,
-    backgroundColor: '#ccc',
-  },
-
-  rootContainer: {
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-  },
-
-  horizontalLine: {
-    position: 'absolute',
-    top: 21,
-    right: -5,
-    width: 15,
-    height: 2,
-    backgroundColor: '#ccc',
-  },
-
-  itemContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-
-  rootItemContent: {
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    paddingLeft: 16,
-  },
-
-  selectedItemContent: {
-    backgroundColor: '#e3f2fd',
-    borderRadius: 6,
-    marginRight: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    marginLeft: 8,
-  },
-
-  pressedItemContent: {
-    backgroundColor: '#f5f5f5',
-    borderRadius: 6,
-    marginRight: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    marginLeft: 8,
-  },
-
-  itemText: {
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 8,
-    flex: 1,
-  },
-
-  toggleButton: {
-    padding: 4,
-    marginLeft: 8,
-  },
-
-  countText: {
-    color: '#666',
-    fontSize: 14,
-  },
-
-  editingInput: {
-    borderWidth: 1,
-    borderColor: '#007AFF',
-    borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    backgroundColor: '#fff',
-  },
-
   verticalLine: {
     position: 'absolute',
     top: -4,
@@ -257,6 +178,74 @@ const styles = StyleSheet.create({
     left: '50%',
     width: 2,
     backgroundColor: '#ccc',
+    transform: [{ translateX: TRANSLATE_X }],
+  },
+  verticalTop: {
+    position: 'absolute',
+    left: '50%',
+    top: -9,
+    height: 32,
+    width: 2,
+    backgroundColor: '#ccc',
+    transform: [{ translateX: TRANSLATE_X }],
+  },
+  verticalBottom: {
+    position: 'absolute',
+    left: '50%',
+    top: 21,
+    height: 21,
+    width: 2,
+    backgroundColor: '#ccc',
+    transform: [{ translateX: TRANSLATE_X }],
+  },
+  horizontalLine: {
+    position: 'absolute',
+    top: 21,
+    left: '50%',
+    width: INDENT * 0.75,
+    height: 2,
+    backgroundColor: '#ccc',
+    transform: [{ translateX: TRANSLATE_X }],
+  },
+  itemContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+  },
+  rootItemContent: {
+    paddingVertical: 6,
+  },
+  selectedItemContent: {
+    backgroundColor: '#e3f2fd',
+    borderRadius: 6,
+  },
+  pressedItemContent: {
+    backgroundColor: '#f5f5f5',
+    borderRadius: 6,
+  },
+  itemText: {
+    fontSize: 16,
+    color: '#333',
+    marginLeft: 8,
+    flex: 1,
+  },
+  toggleButton: {
+    padding: 4,
+    marginLeft: 8,
+  },
+  countText: {
+    color: '#666',
+    fontSize: 14,
+  },
+  editingInput: {
+    borderWidth: 1,
+    borderColor: '#007AFF',
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: '#fff',
   },
 });
 
