@@ -11,6 +11,7 @@ export interface IFlashcardRepository {
   deleteDeck(id: string): Promise<void>;
 
   createFlashcard(input: FlashcardInput): Promise<{ flashcardId: string }>;
+  importFlashcards(input: FlashcardInput[]): Promise<{ flashcardIds: string[]; }>;
   updateFlashcard(id: string, input: FlashcardInput): Promise<{ flashcardId: string }>;
   deleteFlashcard(id: string): Promise<void>;
 

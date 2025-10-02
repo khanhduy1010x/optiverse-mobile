@@ -6,12 +6,9 @@ import { View, Text, StyleSheet, TouchableOpacity, TouchableOpacityProps } from 
 
 interface DeckItemProps extends TouchableOpacityProps {
   item: FlashcardDeck;
-  newCount: number;
-  learningCount: number;
-  reviewingCount: number;
 }
 
-export const DeckItem: React.FC<DeckItemProps> = ({ item, newCount, learningCount, reviewingCount, ...props }) => {
+export const DeckItem: React.FC<DeckItemProps> = ({ item, ...props }) => {
   const getNextReviewTime = () => {
     const currentTime = Date.now();
     const timeDifference = item.nextReview - currentTime;

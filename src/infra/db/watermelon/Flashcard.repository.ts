@@ -171,6 +171,50 @@ export class FlashcardRepository implements IFlashcardRepository {
     return { flashcardId };
   }
 
+  async importFlashcards(input: FlashcardInput[]): Promise<{ flashcardIds: string[]; }> {
+    const flashcardIds: string[] = [];
+    const now = Date.now();
+
+    const flashcardRecs = input.map((flashcardInput) => {
+      const flashcardId = uuidv4();
+      const { difficulty, stability, lastReview, nextReview, reviewCount } = initCard(now);
+
+      // Tạo bản ghi flashcard
+      const flashcardRec = this.flashcardCol.prepareCreate((rec: FlashcardModel) => {
+        (rec as any)._raw.id = flashcardId;
+        rec.deckId = flashcardInput.deckId;
+        rec.front = flashcardInput.front;
+        rec.back = flashcardInput.back;
+        rec.difficulty = difficulty;
+        rec.stability = stability;
+        rec.retrievability = 0;
+        rec.lastReview = lastReview;
+        rec.nextReview = nextReview;
+        rec.reviewCount = reviewCount;
+        rec.updatedAt = now;
+      });
+
+      // Thêm flashcardId vào mảng
+      flashcardIds.push(flashcardId);
+
+      return flashcardRec;
+    });
+
+    const deck = await this.deckCol.find(input[0].deckId);
+    const deckPatch = deck.prepareUpdate((rec: FlashcardDeckModel) => {
+      rec.nextReview = now;
+      rec.updatedAt = now;
+    })
+
+    await wmelonDb.write(async () => {
+      await wmelonDb.batch(...flashcardRecs, deckPatch);
+    });
+
+    return { flashcardIds };
+
+
+  }
+
   async updateFlashcard(id: string, input: FlashcardInput): Promise<{ flashcardId: string; }> {
     const now = Date.now();
 

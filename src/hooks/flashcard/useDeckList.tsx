@@ -29,9 +29,6 @@ export const useDeckList = ({ navigation }: any) => {
   const renderItem = ({ item }: { item: FlashcardDeck }) => (
     <DeckItem
       item={item}
-      newCount={0}
-      learningCount={0}
-      reviewingCount={0}
       onPress={() => {
         navigation.navigate('Flashcard List', { deckId: item.id });
       }}

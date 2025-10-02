@@ -68,6 +68,7 @@ export function useFlashcard(deckId: string) {
     getDeck: (id: string) => repo.getDeck(id),
     getLearnList: (deckId: string) => repo.getLearnList(deckId),
     createFlashcard: (input: FlashcardInput) => repo.createFlashcard(input),
+    importFlashcards: (input: FlashcardInput[]) => repo.importFlashcards(input),
     updateFlashcard: (id: string, input: FlashcardInput) => repo.updateFlashcard(id, input),
     removeFlashcard: (id: string) => repo.deleteFlashcard(id),
     reviewFlashcard: (flashcard: Flashcard, input: ReviewInput) => repo.review(flashcard, input)

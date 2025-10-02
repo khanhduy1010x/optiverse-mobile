@@ -20,12 +20,20 @@ export default function FlashcardList({ navigation, route }: any) {
     dueFlashcards,
     learnedFlashcards,
     deck,
-    handleDeleteSubmit
+    handleDeleteSubmit,
+    pickFile
   } = useFlashcardList({ navigation, route });
 
   return (
     <View style={styles.container}>
-      <Header title={'Deck'} hasBack={true}></Header>
+      <Header title={'Deck'} hasBack={true} menu={{
+        items: [
+          {
+            label: "Import",
+            onPress: () => pickFile()
+          },
+        ]
+      }}></Header>
 
       <FlatList
         data={dueFlashcards}
