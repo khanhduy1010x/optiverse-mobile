@@ -6,21 +6,23 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from 'react-native';
-import { useEditor } from '@/hooks/useEditor';
+import { useEditor } from '@/hooks/note/useEditor';
 
 import { EditorProps } from '@/types/Note/Editor.props';
+import { useAppSelector } from '@/redux/hook';
+import { currentNoteSelected } from '@/redux/selectors/folderNoteUI.selector';
 
 
 
-export default function Editor({ selectedNote, onNoteUpdate }: EditorProps) {
+export default function Editor() {
   const {
-    title,
     content,
     hasChanges,
     handleContentChange,
     handleSave,
-  } = useEditor({ selectedNote, onNoteUpdate  });
+  } = useEditor();
 
+  const selectedNote = useAppSelector(currentNoteSelected)
   if (!selectedNote) {
     return (
       <View style={styles.emptyContainer}>
@@ -34,10 +36,10 @@ export default function Editor({ selectedNote, onNoteUpdate }: EditorProps) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={[styles.titleInput, { fontSize: 20, fontWeight: 'bold' }]}>
-          {title || 'Tiêu đề note...'}
+          {selectedNote && selectedNote.title || 'Tiêu đề note...'}
         </Text>
         <View style={styles.headerActions}>
-        
+
           <TouchableOpacity
             style={[
               styles.saveButton,
@@ -69,7 +71,9 @@ export default function Editor({ selectedNote, onNoteUpdate }: EditorProps) {
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>
-          Cập nhật lần cuối: {new Date(selectedNote.updatedAt).toLocaleString('vi-VN')}
+          Cập nhật lần cuối: {selectedNote && selectedNote.updatedAt
+            ? new Date(selectedNote.updatedAt).toLocaleString('vi-VN')
+            : 'Chưa có thông tin cập nhật'}
         </Text>
       </View>
     </View>

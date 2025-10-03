@@ -1,75 +1,41 @@
-import { useEffect, useState } from 'react';
-import { Note } from '@/domain/entities/Note.entity';
-import { container } from '@/depend_inject/container';
+import { Note } from "@/domain/entities/Note.entity";
+import { container } from "@/depend_inject/container";
+import { useAppDispatch } from "@/redux/hook";
+import { loadFolderTreeThunk } from "@/redux/slices/folderNoteUI.slice";
 
 export const useNote = () => {
-  const [notes, setNotes] = useState<Note[]>([]);
+  const dispatch = useAppDispatch();
 
-  useEffect(() => {
-    loadNotes();
-  }, []);
-
-  const loadNotes = async () => {
-    try {
-      const noteList = await container.noteRepo.list();
-      setNotes(noteList);
-    } catch (error) {
-      console.error('Error loading notes:', error);
-    }
-  };
-
-  const createNote = async (input: Omit<Note, 'id'>) => {
+  const createNote = async (input: Omit<Note, "id">) => {
     try {
       await container.noteRepo.create(input);
-      await loadNotes();
+      dispatch(loadFolderTreeThunk());
     } catch (error) {
-      console.error('Error creating note:', error);
+      console.error("Error creating note:", error);
     }
   };
 
-  const updateNote = async (id: string, input: Partial<Omit<Note, 'id'>>) => {
+  const updateNote = async (id: string, input: Partial<Omit<Note, "id">>) => {
     try {
       await container.noteRepo.update(id, input);
-      await loadNotes();
+      dispatch(loadFolderTreeThunk());
     } catch (error) {
-      console.error('Error updating note:', error);
+      console.error("Error updating note:", error);
     }
   };
 
   const deleteNote = async (id: string) => {
     try {
       await container.noteRepo.delete(id);
-      await loadNotes();
+      dispatch(loadFolderTreeThunk());
     } catch (error) {
-      console.error('Error deleting note:', error);
-    }
-  };
-
-  const getNoteById = async (id: string) => {
-    try {
-      return await container.noteRepo.getById(id);
-    } catch (error) {
-      console.error('Error getting note by id:', error);
-      return null;
-    }
-  };
-
-  const getNotesByFolderId = async (folderId?: string) => {
-    try {
-      return await container.noteRepo.getByFolderId(folderId);
-    } catch (error) {
-      console.error('Error getting notes by folder id:', error);
-      return [];
+      console.error("Error deleting note:", error);
     }
   };
 
   return {
-    notes,
     createNote,
     updateNote,
     deleteNote,
-    getNoteById,
-    getNotesByFolderId,
-    loadNotes,
   };
 };

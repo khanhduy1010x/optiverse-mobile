@@ -1,40 +1,26 @@
 import { useState, useEffect } from "react";
-import { useNote } from "./database/useNote";
-import { useAppSelector } from "@/redux/hook";
+import { useNote } from "../database/useNote";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
 import {
-  lastSelectedType,
-  selectedFolderId,
+  itemContextMenu,
   selectedNoteId,
 } from "@/redux/selectors/folderNoteUI.selector";
-import { useFolder } from "./database/useFolder";
+import { useFolder } from "../database/useFolder";
+import { hiddenRenameMenu } from "@/redux/slices/folderNoteUI.slice";
 
-export interface UseRenameModalProps {
-  visible: boolean;
-  currentName: string;
-  onRename: (newName: string) => void;
-  onClose: () => void;
-}
-
-export const useRenameModal = ({
-  visible,
-  currentName,
-  onRename,
-  onClose,
-}: UseRenameModalProps) => {
+export const useRenameModal = () => {
   const { updateNote } = useNote();
   const { updateFolder } = useFolder();
-
-  const currentType = useAppSelector(lastSelectedType);
+  const item = useAppSelector(itemContextMenu);
+  const currentType = item?.type;
   const currentNoteId = useAppSelector(selectedNoteId);
-  const currentFolderId = useAppSelector(selectedFolderId);
+  const currentFolderId = currentType == "folder" ? item?.item.id : undefined;
   const [newName, setNewName] = useState("");
-
+  const currentName = item?.item.title;
+  const dispatch = useAppDispatch();
   useEffect(() => {
-    if (visible) {
-      setNewName(currentName);
-    }
-  }, [visible, currentName]);
-
+    setNewName(currentName || "");
+  }, [item]);
   const handleRename = async () => {
     if (newName.trim() && newName.trim() !== currentName) {
       switch (currentType) {
@@ -51,22 +37,15 @@ export const useRenameModal = ({
               updatedAt: Date.now(),
             }));
       }
+      dispatch(hiddenRenameMenu());
     }
-    onClose();
-  };
-
-  const handleCancel = () => {
-    setNewName(currentName);
-    onClose();
   };
 
   const isDisabled = !newName.trim() || newName.trim() === currentName;
-
   return {
     newName,
     setNewName,
     handleRename,
-    handleCancel,
     isDisabled,
   };
 };

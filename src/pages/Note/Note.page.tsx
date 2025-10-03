@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import Sidebar from './Sidebar.screen';
 import Editor from './Editor.screen';
-import { useNotePage } from '@/hooks/useNotePage';
+import { useNotePage } from '@/hooks/note/useNotePage';
 import Icon from '@/components/common/Icon/Icon.component';
 
 const { width } = Dimensions.get('window');
@@ -21,7 +21,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 export default function Note() {
-  const { selectedNote, isOpen, handleSelectNote, handleNoteUpdate, toggleSidebar } = useNotePage();
+  const { isOpen, toggleSidebar } = useNotePage();
 
   const handleToggleSidebar = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -32,7 +32,7 @@ export default function Note() {
     <View style={styles.container}>
       {/* Editor */}
       <View style={styles.editor}>
-        <Editor selectedNote={selectedNote} onNoteUpdate={handleNoteUpdate} />
+        <Editor />
       </View>
 
       {isOpen && (
@@ -42,7 +42,7 @@ export default function Note() {
       {/* Sidebar */}
       {isOpen && (
         <View style={[styles.sidebar, { width: SIDEBAR_WIDTH }]}>
-          <Sidebar onSelectNote={handleSelectNote} selectedNoteId={selectedNote?.id} />
+          <Sidebar />
         </View>
       )}
 

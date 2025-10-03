@@ -9,25 +9,27 @@ import {
 } from 'react-native';
 import Icon from '../../../components/common/Icon/Icon.component';
 
-import { ContextMenuProps } from '@/types/Note/ContextMenu.props';
-import { useAppSelector } from '@/redux/hook';
-import { itemContextMenu } from '@/redux/selectors/folderNoteUI.selector';
+import { useAppDispatch, useAppSelector } from '@/redux/hook';
+import { isActiveContextMenu, itemContextMenu } from '@/redux/selectors/folderNoteUI.selector';
+import { hiddenContextMenu, showRenameMenu } from '@/redux/slices/folderNoteUI.slice';
+import { useFolder } from '@/hooks/database/useFolder';
+import { useNote } from '@/hooks/database/useNote';
 
-const ContextMenu: React.FC<ContextMenuProps> = ({
-  visible,
-  onClose,
-  onRename,
-  onDelete,
-}) => {
+const ContextMenu: React.FC = () => {
   const item = useAppSelector(itemContextMenu);
+  const visible = useAppSelector(isActiveContextMenu)
+  const { deleteFolder } = useFolder();
+  const { deleteNote } = useNote();
+  const dispatch = useAppDispatch()
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={() => { dispatch(hiddenContextMenu()) }}
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
+      <Pressable style={styles.overlay} onPress={() => { dispatch(hiddenContextMenu()) }}>
         <View style={styles.menu}>
           <View style={styles.header}>
             <Icon
@@ -43,8 +45,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
-              onRename();
-              onClose();
+              dispatch(showRenameMenu())
             }}
           >
             <Icon name="edit" size={16} color="#666" />
@@ -54,8 +55,14 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
           <TouchableOpacity
             style={[styles.menuItem, styles.deleteItem]}
             onPress={() => {
-              onDelete();
-              onClose();
+              if (!item) return;
+              if (item.type === "folder") {
+                deleteFolder(item.item.id);
+              } else {
+                deleteNote(item.item.id);
+              }
+
+              dispatch(hiddenContextMenu());
             }}
           >
             <Icon name="delete" size={16} color="#FF4444" />
@@ -64,7 +71,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
 
           <TouchableOpacity
             style={[styles.menuItem, styles.cancelItem]}
-            onPress={onClose}
+            onPress={() => { dispatch(hiddenContextMenu()) }}
           >
             <Text style={[styles.menuText, styles.cancelText]}>Hủy</Text>
           </TouchableOpacity>

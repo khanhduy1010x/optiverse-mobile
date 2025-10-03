@@ -10,45 +10,39 @@ import {
 } from 'react-native';
 import Icon from '@/components/common/Icon/Icon.component';
 import { RenameModalProps } from '@/types/Note/RenameModal.prop';
-import { useRenameModal } from '@/hooks/useRenameModal';
+import { useRenameModal } from '@/hooks/note/useRenameModal';
+import { useAppDispatch, useAppSelector } from '@/redux/hook';
+import { isShowModalRename, itemContextMenu } from '@/redux/selectors/folderNoteUI.selector';
+import { hiddenRenameMenu } from '@/redux/slices/folderNoteUI.slice';
 
-const RenameModal: React.FC<RenameModalProps> = ({
-  visible,
-  onClose,
-  onRename,
-  itemType,
-  currentName,
-}) => {
+const RenameModal: React.FC = () => {
   const {
     newName,
     setNewName,
     handleRename,
-    handleCancel,
     isDisabled,
-  } = useRenameModal({
-    visible,
-    currentName,
-    onRename,
-    onClose,
-  });
+  } = useRenameModal();
 
+  const visible = useAppSelector(isShowModalRename)
+  const dispatch = useAppDispatch()
+  const currentItemEdit = useAppSelector(itemContextMenu);
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={handleCancel}
+      onRequestClose={() => { dispatch(hiddenRenameMenu()) }}
     >
-      <Pressable style={styles.overlay} onPress={handleCancel}>
+      <Pressable style={styles.overlay} onPress={() => { dispatch(hiddenRenameMenu()) }}>
         <Pressable style={styles.modal}>
           <View style={styles.header}>
             <Icon
-              name={itemType === 'folder' ? 'folder' : 'noteFile'}
+              name={currentItemEdit?.type === 'folder' ? 'folder' : 'noteFile'}
               size={20}
-              color={itemType === 'folder' ? '#FFA500' : '#4A90E2'}
+              color={currentItemEdit?.type === 'folder' ? '#FFA500' : '#4A90E2'}
             />
             <Text style={styles.title}>
-              Đổi tên {itemType === 'folder' ? 'thư mục' : 'ghi chú'}
+              Đổi tên {currentItemEdit?.type === 'folder' ? 'thư mục' : 'ghi chú'}
             </Text>
           </View>
 
@@ -56,20 +50,23 @@ const RenameModal: React.FC<RenameModalProps> = ({
             style={styles.input}
             value={newName}
             onChangeText={setNewName}
-            placeholder={`Tên ${itemType === 'folder' ? 'thư mục' : 'ghi chú'}`}
+            placeholder={`Tên ${currentItemEdit?.type === 'folder' ? 'thư mục' : 'ghi chú'}`}
             autoFocus
             selectTextOnFocus
-            onSubmitEditing={handleRename}
+            onSubmitEditing={() => {
+              handleRename;
+              dispatch(hiddenRenameMenu())
+            }}
           />
 
           <View style={styles.buttons}>
             <TouchableOpacity
               style={[styles.button, styles.cancelButton]}
-              onPress={handleCancel}
+              onPress={() => dispatch(hiddenRenameMenu())}
             >
               <Text style={styles.cancelButtonText}>Hủy</Text>
             </TouchableOpacity>
-            
+
             <TouchableOpacity
               style={[
                 styles.button,
