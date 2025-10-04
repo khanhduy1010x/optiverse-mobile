@@ -9,8 +9,6 @@ import { useTreeRenderer } from "@/hooks/note/useTreeRenderer";
 const TreeRenderer: React.FC = () => {
   const { treeData, slideAnim } = useTreeRenderer();
 
-
-
   const renderTreeItems = () =>
     treeData.map((nodeData, index) => {
       if (nodeData.type === "folder") {
