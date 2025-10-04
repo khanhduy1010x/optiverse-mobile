@@ -1,32 +1,22 @@
-import React from 'react';
+import React, { useEffect, useRef } from "react";
 import {
   View,
   StyleSheet,
   Dimensions,
   TouchableOpacity,
-  LayoutAnimation,
+  Animated,
   Platform,
   UIManager,
-} from 'react-native';
-import Sidebar from './Sidebar.screen';
-import Editor from './Editor.screen';
-import { useNotePage } from '@/hooks/note/useNotePage';
-import Icon from '@/components/common/Icon/Icon.component';
+} from "react-native";
+import Sidebar from "./Sidebar.screen";
+import Editor from "./Editor.screen";
+import { useNotePage } from "@/hooks/note/useNotePage";
+import Icon from "@/components/common/Icon/Icon.component";
 
-const { width } = Dimensions.get('window');
-const SIDEBAR_WIDTH = width * 0.7;
-
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 export default function Note() {
-  const { isOpen, toggleSidebar } = useNotePage();
+  const { isOpen, toggleSidebar, slideAnim, fadeAnim, SIDEBAR_WIDTH } = useNotePage();
 
-  const handleToggleSidebar = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    toggleSidebar();
-  };
 
   return (
     <View style={styles.container}>
@@ -35,73 +25,76 @@ export default function Note() {
         <Editor />
       </View>
 
-      {isOpen && (
-        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={handleToggleSidebar} />
-      )}
+      {/* Backdrop */}
+      <Animated.View
+        style={[styles.backdrop, { opacity: fadeAnim, pointerEvents: isOpen ? "auto" : "none" }]}
+      >
+        <TouchableOpacity
+          style={{ flex: 1 }}
+          activeOpacity={1}
+          onPress={toggleSidebar}
+        />
+      </Animated.View>
 
-      {/* Sidebar */}
-      {isOpen && (
-        <View style={[styles.sidebar, { width: SIDEBAR_WIDTH }]}>
-          <Sidebar />
-        </View>
-      )}
+      {/* Sidebar (always mounted, moves by translateX) */}
+      <Animated.View
+        style={[
+          styles.sidebar,
+          { width: SIDEBAR_WIDTH, transform: [{ translateX: slideAnim }] },
+        ]}
+      >
+        <Sidebar />
+      </Animated.View>
 
       {/* Toggle Button */}
       <TouchableOpacity
-        style={[styles.toggleButton, { left: isOpen ? SIDEBAR_WIDTH : 0 }]}
-        onPress={handleToggleSidebar}
+        style={[
+          styles.toggleButton,
+          { left: isOpen ? SIDEBAR_WIDTH : 0 },
+        ]}
+        onPress={toggleSidebar}
       >
-        {isOpen ? (
-          <Icon
-            name="chevron"
-            size={16}
-            color={'#000000'}
-            style={{ transform: [{ rotate: '180deg' }] }}
-          />
-        ) : (
-          <Icon name="chevron" size={16} color={'#000000'} />
-        )}
+        <Icon
+          name="chevron"
+          size={16}
+          color={"#000000"}
+          style={isOpen ? { transform: [{ rotate: "180deg" }] } : undefined}
+        />
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  editor: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
+  container: { flex: 1, backgroundColor: "#fff" },
+  editor: { flex: 1, backgroundColor: "#fff" },
   sidebar: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: "#f5f5f5",
     borderTopWidth: 1,
-    borderTopColor: '#ddd',
+    borderTopColor: "#ddd",
     zIndex: 20,
   },
   backdrop: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: "rgba(0,0,0,0.35)",
     zIndex: 15,
   },
   toggleButton: {
-    position: 'absolute',
+    position: "absolute",
     top: 15,
     width: 30,
     height: 40,
-    backgroundColor: '#eee',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "#eee",
+    justifyContent: "center",
+    alignItems: "center",
     borderTopRightRadius: 6,
     borderBottomRightRadius: 6,
     zIndex: 25,

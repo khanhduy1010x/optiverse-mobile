@@ -11,6 +11,8 @@ import { TreeItemProps } from "@/types/Note/TreeItem.props";
 import { useTreeItem } from "@/hooks/note/useTreeItem";
 import { useDispatch } from "react-redux";
 import { showContextMenu } from "@/redux/slices/folderNoteUI.slice";
+import { useAppSelector } from "@/redux/hook";
+import { currentNoteSelected, getCurrentNotes } from "@/redux/selectors/folderNoteUI.selector";
 
 
 
@@ -18,6 +20,7 @@ const TreeItem: React.FC<TreeItemProps> = ({ item, type, index }) => {
   const dispatch = useDispatch();
   const { isPressed, setIsPressed, getItemCount, hasChildren, handleSelect } =
     useTreeItem({ item, type });
+  const currentSelectedNote = useAppSelector(currentNoteSelected)
 
   return (
     <TouchableOpacity
@@ -52,12 +55,21 @@ const TreeItem: React.FC<TreeItemProps> = ({ item, type, index }) => {
           <Text style={styles.itemText} numberOfLines={1} ellipsizeMode="tail">
             {item.title}
           </Text>
+
+          {item.id === currentSelectedNote?.id && (
+            <View style={styles.eyeWrapper}>
+              <Icon name="eye" color="#4A90E2" size={15} />
+            </View>
+          )}
+
           {type === "folder" && getItemCount() > 0 && (
             <View style={styles.countBadge}>
               <Text style={styles.countText}>{getItemCount()}</Text>
             </View>
           )}
         </View>
+
+
 
         {/* Toggle Icon */}
         {type === "folder" && hasChildren() && (
@@ -79,6 +91,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 0.5,
     borderBottomColor: "#E5E5E5",
+  },
+  eyeWrapper: {
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 1,
   },
   pressedItemContent: {
     backgroundColor: "#F0F0F0",

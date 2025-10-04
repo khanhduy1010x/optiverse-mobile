@@ -1,6 +1,9 @@
 import Icon from "@/components/common/Icon/Icon.component";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
+import { showFabMenu } from "@/redux/selectors/folderNoteUI.selector";
+import { handleActiveFabMenu } from "@/redux/slices/folderNoteUI.slice";
 import { FabMenuProps } from "@/types/Note/FabMenu.props";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
     View,
     StyleSheet,
@@ -13,13 +16,63 @@ import {
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
 export default function FabMenu({ onNewFolder, onNewNote }: FabMenuProps) {
-    const [open, setOpen] = useState(false);
 
+    const open = useAppSelector(showFabMenu);
+    const dispatch = useAppDispatch();
     const folderAnim = useRef(new Animated.Value(0)).current;
     const noteAnim = useRef(new Animated.Value(0)).current;
     const folderScale = useRef(new Animated.Value(0)).current;
     const noteScale = useRef(new Animated.Value(0)).current;
 
+    useEffect(() => {
+        if (open) {
+            Animated.parallel([
+                Animated.timing(folderAnim, {
+                    toValue: 1,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(noteAnim, {
+                    toValue: 1,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(folderScale, {
+                    toValue: 1,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(noteScale, {
+                    toValue: 1,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+            ]).start();
+        } else {
+            Animated.parallel([
+                Animated.timing(folderAnim, {
+                    toValue: 0,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(noteAnim, {
+                    toValue: 0,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(folderScale, {
+                    toValue: 0,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(noteScale, {
+                    toValue: 0,
+                    duration: 0,
+                    useNativeDriver: true,
+                }),
+            ]).start();
+        }
+    }, []);
     const toggleMenu = () => {
         if (open) {
             Animated.parallel([
@@ -44,9 +97,9 @@ export default function FabMenu({ onNewFolder, onNewNote }: FabMenuProps) {
                     delay: 50,
                     useNativeDriver: true,
                 }),
-            ]).start(() => setOpen(false));
+            ]).start(() => dispatch((handleActiveFabMenu())));
         } else {
-            setOpen(true);
+            dispatch(handleActiveFabMenu())
             Animated.parallel([
                 Animated.timing(folderAnim, {
                     toValue: 1,
@@ -90,7 +143,7 @@ export default function FabMenu({ onNewFolder, onNewNote }: FabMenuProps) {
                                 {
                                     translateX: folderAnim.interpolate({
                                         inputRange: [0, 1],
-                                        outputRange: [20, -160],
+                                        outputRange: [20, -210],
                                     }),
                                 },
                                 { scale: folderScale },
@@ -107,7 +160,6 @@ export default function FabMenu({ onNewFolder, onNewNote }: FabMenuProps) {
                     <Text style={styles.actionText}>Folder</Text>
                 </AnimatedTouchable>
 
-                {/* Note */}
                 <AnimatedTouchable
                     activeOpacity={0.8}
                     style={[
@@ -120,7 +172,7 @@ export default function FabMenu({ onNewFolder, onNewNote }: FabMenuProps) {
                                 {
                                     translateX: noteAnim.interpolate({
                                         inputRange: [0, 1],
-                                        outputRange: [0, -55],
+                                        outputRange: [0, -65],
                                     }),
                                 },
                                 { scale: noteScale },
@@ -188,7 +240,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         paddingHorizontal: 16,
         paddingVertical: 10,
-        minWidth: 90,
+        minWidth: 125,
         justifyContent: "center",
         ...Platform.select({
             ios: {

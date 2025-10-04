@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -7,23 +7,23 @@ import {
   StyleSheet,
   TextInput,
   Platform,
-  Animated,
 } from "react-native";
 import { useSidebar } from "@/hooks/note/useSidebar";
 import TreeRenderer from "./TreeRenderer/TreeRenderer.screen";
 import ContextMenu from "@/pages/Note/ContextMenu/ContextMenu.screen";
 import RenameModal from "./ContextMenu/RenameModal.screen";
-import { useAppSelector } from "@/redux/hook";
+import { useAppDispatch, useAppSelector } from "@/redux/hook";
 import {
+  currentNoteSelected,
   getBreadcrumb,
   getCurrentFolders,
   getCurrentNotes,
+  getSearchQuery,
 } from "@/redux/selectors/folderNoteUI.selector";
 import Icon from "@/components/common/Icon/Icon.component";
 import NotchedChip from "@/components/note/NotchedChip.components";
 import FabMenu from "./FabMenu.screen";
-
-
+import { selectFolder, setSearchQuery } from "@/redux/slices/folderNoteUI.slice";
 
 export default function Sidebar() {
   const {
@@ -43,11 +43,13 @@ export default function Sidebar() {
     scrollViewRef,
   } = useSidebar();
 
+  const dispatch = useAppDispatch();
   const breadcrumb = useAppSelector(getBreadcrumb);
   const totalFolder = useAppSelector(getCurrentFolders).length;
   const totalNotes = useAppSelector(getCurrentNotes).length;
-
-
+  const searchQuery = useAppSelector(getSearchQuery) || "";
+  const currentNote = useAppSelector(currentNoteSelected);
+  const isShowFolder = currentNote && currentNote?.folder_id != breadcrumb[breadcrumb.length - 1]?.id;
 
   return (
     <View style={styles.container}>
@@ -55,6 +57,28 @@ export default function Sidebar() {
       <View style={styles.header}>
         <Text style={styles.title}>Folders & Notes</Text>
         <Text style={styles.subtitle}>Organize your ideas</Text>
+      </View>
+
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <View style={styles.searchInputWrapper}>
+          <Icon name="search" color="#8e8e93" size={18} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search by name..."
+            placeholderTextColor="#999"
+            value={searchQuery}
+            onChangeText={(text) => dispatch(setSearchQuery(text))}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearchQuery("")}
+              activeOpacity={0.7}
+            >
+              <Icon name="close" color="#8e8e93" size={18} />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Breadcrumb */}
@@ -85,7 +109,7 @@ export default function Sidebar() {
           </TouchableOpacity>
 
           {/* Breadcrumb trail */}
-          {breadcrumb.map((crumb, index) => {
+          {!searchQuery && breadcrumb.map((crumb, index) => {
             const isLast = index === breadcrumb.length - 1;
             return (
               <View key={crumb.id} style={styles.breadcrumbSegment}>
@@ -106,8 +130,6 @@ export default function Sidebar() {
             );
           })}
         </ScrollView>
-
-
       </View>
 
       {/* Stats */}
@@ -115,7 +137,21 @@ export default function Sidebar() {
         <Text style={styles.statsText}>
           Folders: {totalFolder} / Notes: {totalNotes}
         </Text>
+        {
+          isShowFolder && !searchQuery &&
+          <TouchableOpacity
+            style={styles.goToFolderButton}
+            activeOpacity={0.8}
+            onPress={() => {
+              dispatch(selectFolder(currentNote.folder_id || ""))
+            }}
+          >
+            <Text style={styles.goToFolderText}>Open Note Folder</Text>
+          </TouchableOpacity>
+        }
+
       </View>
+
 
       {/* Create Folder Form */}
       {showCreateFolder && (
@@ -217,6 +253,31 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 22, fontWeight: "700", color: "#1a1a1a", letterSpacing: -0.3 },
   subtitle: { marginTop: 2, fontSize: 14, color: "#8e8e93", fontWeight: "400" },
+  searchContainer: {
+    backgroundColor: "#fff",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e5e5",
+  },
+  searchInputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F9F9F9",
+    borderRadius: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#D1D1D6",
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "400",
+    color: "#1C1C1E",
+    paddingVertical: 0,
+  },
   breadcrumbWrapperContainer: { position: "relative", backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#e5e5e5" },
   breadcrumbWrapper: { maxHeight: 56 },
   breadcrumbContainer: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
@@ -267,7 +328,37 @@ const styles = StyleSheet.create({
   fabContainer: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "#fff", flexDirection: "row", paddingHorizontal: 16, paddingVertical: 12, gap: 12, borderTopWidth: 1, borderTopColor: "#e5e5e5" },
   fabButton: { flex: 1, backgroundColor: "#007AFF", paddingVertical: 14, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   fabText: { color: "#fff", fontSize: 15, fontWeight: "600", letterSpacing: 0.3 },
-  statsContainer: { backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#e5e5e5", paddingHorizontal: 20, paddingVertical: 8 },
-  statsText: { fontSize: 14, color: "#666", fontWeight: "500" },
+  statsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e5e5",
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
+  statsText: {
+    fontSize: 12,
+    color: "#666",
+    fontWeight: "500",
+  },
+  goToFolderButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: "#F2F8FF",
+    borderWidth: 1,
+    borderColor: "#007AFF33",
+    gap: 4,
+  },
+  goToFolderText: {
+    color: "#007AFF",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
 
 });

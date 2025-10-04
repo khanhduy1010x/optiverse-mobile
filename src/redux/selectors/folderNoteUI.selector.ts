@@ -1,5 +1,3 @@
-import { FolderNode } from "@/domain/entities/Folder.entity";
-import { Note } from "@/domain/entities/Note.entity";
 import { RootState } from "@/redux/store";
 
 export const selectedNoteId = (state: RootState) =>
@@ -30,3 +28,8 @@ export const getCurrentFolders = (state: RootState) =>
 
 export const getCurrentNotes = (state: RootState) =>
   state.folderNoteUI.currentNotes;
+
+export const getSearchQuery = (state: RootState) =>
+  state.folderNoteUI.searchQuery;
+
+export const showFabMenu = (state: RootState) => state.folderNoteUI.showFabMenu;

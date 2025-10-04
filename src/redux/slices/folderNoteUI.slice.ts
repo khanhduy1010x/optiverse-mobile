@@ -19,6 +19,8 @@ interface UIState {
   breadcrumb: { id: string; title: string }[];
   currentFolders: FolderNode[];
   currentNotes: Note[];
+  searchQuery: string | null;
+  showFabMenu: boolean;
 }
 
 const initialState: UIState = {
@@ -31,6 +33,8 @@ const initialState: UIState = {
   breadcrumb: [],
   currentFolders: [],
   currentNotes: [],
+  searchQuery: null,
+  showFabMenu: false,
 };
 
 const findPath = (
@@ -70,7 +74,7 @@ const uiSlice = createSlice({
         const current = path[path.length - 1];
         state.currentFolders = current.children;
         state.currentNotes = current.notes;
-        state.selectedNote = null;
+        state.searchQuery = null;
       }
     },
 
@@ -83,14 +87,34 @@ const uiSlice = createSlice({
         const folder = path ? path[path.length - 1] : null;
         state.currentFolders = folder?.children ?? [];
         state.currentNotes = folder?.notes ?? [];
-        state.selectedNote = null;
       }
     },
-
     selectNote: (state, action: PayloadAction<Note>) => {
-      state.selectedNote = action.payload;
-    },
+      const note = action.payload;
+      state.selectedNote = note;
 
+      if (note.folder_id && state.folderTree) {
+        const path = findPath(state.folderTree, note.folder_id);
+
+        if (path) {
+          state.breadcrumb = path.map((f) => ({ id: f.id, title: f.title }));
+
+          const current = path[path.length - 1];
+          state.currentFolders = current.children;
+          state.currentNotes = current.notes;
+        } else {
+          state.breadcrumb = [];
+          state.currentFolders = state.folderTree ?? [];
+          state.currentNotes = state.rootNotes ?? [];
+        }
+      } else {
+        state.breadcrumb = [];
+        state.currentFolders = state.folderTree ?? [];
+        state.currentNotes = state.rootNotes ?? [];
+      }
+
+      state.searchQuery = null;
+    },
     showContextMenu: (state, action: PayloadAction<ItemAndType>) => {
       state.showContextMenu = true;
       state.itemInContextMenu = action.payload;
@@ -107,12 +131,64 @@ const uiSlice = createSlice({
     hiddenRenameMenu: (state) => {
       state.showRenameModal = false;
     },
-
+    handleSearchQuery: (state) => {
+      state.showRenameModal = false;
+    },
+    handleActiveFabMenu: (state) => {
+      state.showFabMenu = !state.showFabMenu;
+    },
     clearSelection: (state) => {
-      state.selectedNote = null;
       state.currentFolders = state.folderTree ?? [];
       state.currentNotes = state.rootNotes ?? [];
       state.breadcrumb = [];
+    },
+    setSearchQuery: (state, action: PayloadAction<string | null>) => {
+      state.searchQuery = action.payload;
+
+      if (!action.payload || action.payload.trim() === "") {
+        if (state.breadcrumb.length > 0) {
+          const currentId = state.breadcrumb[state.breadcrumb.length - 1].id;
+          const path = findPath(state.folderTree, currentId);
+          const current = path ? path[path.length - 1] : null;
+          state.currentFolders = current?.children ?? [];
+          state.currentNotes = current?.notes ?? [];
+        } else {
+          state.currentFolders = state.folderTree ?? [];
+          state.currentNotes = state.rootNotes ?? [];
+        }
+        return;
+      }
+
+      const query = action.payload.toLowerCase();
+      const foundFolders: FolderNode[] = [];
+      const foundNotes: Note[] = [];
+
+      const traverse = (nodes: FolderNode[]) => {
+        for (const node of nodes) {
+          if (node.title.toLowerCase().includes(query)) {
+            foundFolders.push(node);
+          }
+          if (node.notes) {
+            for (const note of node.notes) {
+              if (note.title.toLowerCase().includes(query)) {
+                foundNotes.push(note);
+              }
+            }
+          }
+          if (node.children?.length) traverse(node.children);
+        }
+      };
+
+      if (state.folderTree) traverse(state.folderTree);
+
+      for (const note of state.rootNotes) {
+        if (note.title.toLowerCase().includes(query)) {
+          foundNotes.push(note);
+        }
+      }
+
+      state.currentFolders = foundFolders;
+      state.currentNotes = foundNotes;
     },
   },
 
@@ -149,6 +225,8 @@ export const {
   showRenameMenu,
   hiddenRenameMenu,
   goBackFolder,
+  setSearchQuery,
+  handleActiveFabMenu,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

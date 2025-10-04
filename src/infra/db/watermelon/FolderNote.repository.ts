@@ -32,4 +32,10 @@ export class FolderNoteRepository implements IFolderNoteRepository {
     });
     return roots;
   }
+
+  async findFolderByTitle(title: string): Promise<Folder[]> {
+    const folders = await this.folderRepository.list();
+    const lower = title.toLowerCase();
+    return folders.filter((f) => f.title.toLowerCase().includes(lower));
+  }
 }
