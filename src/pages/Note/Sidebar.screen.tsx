@@ -23,7 +23,7 @@ import {
 import Icon from "@/components/common/Icon/Icon.component";
 import NotchedChip from "@/components/note/NotchedChip.components";
 import FabMenu from "./FabMenu.screen";
-import { selectFolder, setSearchQuery } from "@/redux/slices/folderNoteUI.slice";
+import { clearSelection, selectFolder, setSearchQuery } from "@/redux/slices/folderNoteUI.slice";
 
 export default function Sidebar() {
   const {
@@ -143,7 +143,7 @@ export default function Sidebar() {
             style={styles.goToFolderButton}
             activeOpacity={0.8}
             onPress={() => {
-              dispatch(selectFolder(currentNote.folder_id || ""))
+              dispatch(currentNote?.folder_id ? selectFolder(currentNote.folder_id) : clearSelection())
             }}
           >
             <Text style={styles.goToFolderText}>Open Note Folder</Text>
@@ -243,7 +243,7 @@ export default function Sidebar() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f8f9fa", borderRightWidth: 1, borderRightColor: "#e5e5e5" },
+  container: { flex: 1, backgroundColor: "#f8f9fa", borderRightWidth: 1, borderRightColor: "#e5e5e5", position: 'relative' },
   header: {
     backgroundColor: "#fff",
     borderBottomWidth: 1,

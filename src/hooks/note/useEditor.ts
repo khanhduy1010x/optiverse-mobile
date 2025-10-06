@@ -18,7 +18,7 @@ export const useEditor = () => {
 
   useEffect(() => {
     if (hasChanges) {
-      const timer = setTimeout(handleAutoSave, 2000);
+      const timer = setTimeout(handleAutoSave, 1000);
       return () => clearTimeout(timer);
     }
   }, [hasChanges, content]);
@@ -68,5 +68,6 @@ export const useEditor = () => {
     hasChanges,
     handleContentChange,
     handleSave,
+    setHasChanges,
   };
 };

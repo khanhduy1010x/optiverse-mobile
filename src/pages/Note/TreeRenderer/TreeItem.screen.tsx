@@ -1,10 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-} from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import Icon from "@/components/common/Icon/Icon.component";
 
 import { TreeItemProps } from "@/types/Note/TreeItem.props";
@@ -12,15 +7,17 @@ import { useTreeItem } from "@/hooks/note/useTreeItem";
 import { useDispatch } from "react-redux";
 import { showContextMenu } from "@/redux/slices/folderNoteUI.slice";
 import { useAppSelector } from "@/redux/hook";
-import { currentNoteSelected, getCurrentNotes } from "@/redux/selectors/folderNoteUI.selector";
-
-
+import {
+  currentNoteSelected,
+} from "@/redux/selectors/folderNoteUI.selector";
 
 const TreeItem: React.FC<TreeItemProps> = ({ item, type, index }) => {
   const dispatch = useDispatch();
-  const { isPressed, setIsPressed, getItemCount, hasChildren, handleSelect } =
-    useTreeItem({ item, type });
-  const currentSelectedNote = useAppSelector(currentNoteSelected)
+  const { isPressed, setIsPressed, getItemCount, handleSelect } = useTreeItem({
+    item,
+    type,
+  });
+  const currentSelectedNote = useAppSelector(currentNoteSelected);
 
   return (
     <TouchableOpacity
@@ -30,7 +27,7 @@ const TreeItem: React.FC<TreeItemProps> = ({ item, type, index }) => {
         isPressed && styles.pressedItemContent,
       ]}
       onPress={handleSelect}
-      onLongPress={() => dispatch(showContextMenu({ item, type }))}
+      onLongPress={() => { }}
       onPressIn={() => setIsPressed(true)}
       onPressOut={() => setIsPressed(false)}
       activeOpacity={1}
@@ -69,16 +66,14 @@ const TreeItem: React.FC<TreeItemProps> = ({ item, type, index }) => {
           )}
         </View>
 
-
-
-        {/* Toggle Icon */}
-        {type === "folder" && hasChildren() && (
-          <TouchableOpacity style={styles.toggleButton}>
-            <View style={styles.toggleIconWrapper}>
-              <Icon name="chevron" size={16} color="#666" />
-            </View>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={styles.toggleButton}
+          onPress={() => dispatch(showContextMenu({ item, type }))}
+        >
+          <View style={styles.toggleIconWrapper}>
+            <Icon name="moreVert" size={18} color="#666" />
+          </View>
+        </TouchableOpacity>
       </View>
     </TouchableOpacity>
   );
@@ -152,7 +147,6 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 6,
-    backgroundColor: "#F5F5F5",
     alignItems: "center",
     justifyContent: "center",
   },

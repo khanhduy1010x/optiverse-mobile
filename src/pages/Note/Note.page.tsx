@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   toggleButton: {
     position: "absolute",
-    top: 15,
+    top: 7,
     width: 30,
     height: 40,
     backgroundColor: "#eee",

@@ -37,10 +37,21 @@ const ContextMenu: React.FC = () => {
               size={16}
               color={item?.type === 'folder' ? '#FFA500' : '#4A90E2'}
             />
-            <Text style={styles.itemName} numberOfLines={1}>
-              {item?.item.title}
-            </Text>
+            <View style={styles.textWrapper}>
+              <Text style={styles.itemName} numberOfLines={1}>
+                {item?.item.title}
+              </Text>
+              <Text style={styles.itemTime}>
+                {item?.item.updatedAt
+                  ? new Date(item.item.updatedAt).toLocaleString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    hour12: false,
+                  })
+                  : 'Không có thông tin'}
+              </Text>
+            </View>
           </View>
+
 
           <TouchableOpacity
             style={styles.menuItem}
@@ -91,7 +102,8 @@ const styles = StyleSheet.create({
   menu: {
     backgroundColor: 'white',
     borderRadius: 12,
-    minWidth: 200,
+    width: '80%',
+    maxWidth: 400,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -108,13 +120,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',
   },
-  itemName: {
+  textWrapper: {
     marginLeft: 8,
+    flex: 1,
+  },
+  itemName: {
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
-    flex: 1,
   },
+  itemTime: {
+    fontSize: 12,
+    color: '#888',
+    marginTop: 2,
+  },
+
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',

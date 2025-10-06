@@ -32,7 +32,7 @@ const TreeRenderer: React.FC = () => {
     });
 
   return (
-    <Animated.View style={{ flex: 1, transform: [{ translateX: slideAnim }] }}>
+    <Animated.View style={{ flex: 1, position: 'relative', overflow: 'visible', transform: [{ translateX: slideAnim }] }}>
       <ScrollView>{renderTreeItems()}</ScrollView>
     </Animated.View>
   );

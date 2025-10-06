@@ -1,27 +1,11 @@
 import { container } from "@/depend_inject/container";
 import { FolderNode } from "@/domain/entities/Folder.entity";
 import { Note } from "@/domain/entities/Note.entity";
+import { ItemAndType, UIState } from "@/types/Note/slicesType/UIState.type";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 const folderNoteRepo = container.folderNoteRepo;
 const noteRepo = container.noteRepo;
-
-export type ItemType = "folder" | "note";
-export type ItemAndType = { item: Note | FolderNode; type: ItemType };
-
-interface UIState {
-  selectedNote: Note | null;
-  showContextMenu: boolean;
-  itemInContextMenu: ItemAndType | null;
-  showRenameModal: boolean;
-  folderTree: FolderNode[] | null;
-  rootNotes: Note[];
-  breadcrumb: { id: string; title: string }[];
-  currentFolders: FolderNode[];
-  currentNotes: Note[];
-  searchQuery: string | null;
-  showFabMenu: boolean;
-}
 
 const initialState: UIState = {
   selectedNote: null,
@@ -35,6 +19,7 @@ const initialState: UIState = {
   currentNotes: [],
   searchQuery: null,
   showFabMenu: false,
+  openSlideBar: false,
 };
 
 const findPath = (
@@ -114,6 +99,7 @@ const uiSlice = createSlice({
       }
 
       state.searchQuery = null;
+      state.openSlideBar = false;
     },
     showContextMenu: (state, action: PayloadAction<ItemAndType>) => {
       state.showContextMenu = true;
@@ -141,6 +127,9 @@ const uiSlice = createSlice({
       state.currentFolders = state.folderTree ?? [];
       state.currentNotes = state.rootNotes ?? [];
       state.breadcrumb = [];
+    },
+    setIsOpenSlideBar: (state) => {
+      state.openSlideBar = !state.openSlideBar;
     },
     setSearchQuery: (state, action: PayloadAction<string | null>) => {
       state.searchQuery = action.payload;
@@ -227,6 +216,7 @@ export const {
   goBackFolder,
   setSearchQuery,
   handleActiveFabMenu,
+  setIsOpenSlideBar,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

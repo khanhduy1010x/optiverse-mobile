@@ -33,3 +33,6 @@ export const getSearchQuery = (state: RootState) =>
   state.folderNoteUI.searchQuery;
 
 export const showFabMenu = (state: RootState) => state.folderNoteUI.showFabMenu;
+
+export const isShowSlidebar = (state: RootState) =>
+  state.folderNoteUI.openSlideBar;
