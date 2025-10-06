@@ -1,72 +1,41 @@
-import React from 'react';
-import { View } from 'react-native';
-import TreeItem from '../TreeItem/TreeItem.screen';
-import { FolderNode } from '@/domain/entities/Folder.entity';
-import { Note } from '@/domain/entities/Note.entity';
-import { TreeRendererProps } from '@/types/Note/TreeRender.props';
-import { useTreeRenderer } from '@/hooks/useTreeRenderer';
+import React, { useEffect, useRef } from "react";
+import { ScrollView, Animated, View } from "react-native";
+import TreeItem from "./TreeItem.screen";
+import { FolderNode } from "@/domain/entities/Folder.entity";
+import { Note } from "@/domain/entities/Note.entity";
+import { useTreeRenderer } from "@/hooks/note/useTreeRenderer";
 
 
-const TreeRenderer: React.FC<TreeRendererProps> = (props) => {
-  const { treeData, handlers } = useTreeRenderer(props as any);
-  const renderTreeItems = () => {
-    return treeData.map((nodeData) => {
-      const {
-        key,
-        item,
-        type,
-        level,
-        isLast,
-        parentLines,
-        isExpanded,
-        isSelected,
-        isEditing,
-        hasChildren,
-      } = nodeData;
+const TreeRenderer: React.FC = () => {
+  const { treeData, slideAnim } = useTreeRenderer();
 
-      if (type === 'folder') {
-        const folder = item as FolderNode;
+  const renderTreeItems = () =>
+    treeData.map((nodeData, index) => {
+      if (nodeData.type === "folder") {
         return (
           <TreeItem
-            key={key}
-            item={folder}
+            key={nodeData.key}
+            item={nodeData.item as FolderNode}
             type="folder"
-            level={level}
-            isLast={isLast}
-            parentLines={parentLines}
-            onPress={() => handlers.onSelectFolder(folder.id)}
-            onLongPress={() => handlers.onLongPressFolder(folder)}
-            onToggle={hasChildren ? () => handlers.onToggleFolder(folder.id) : undefined}
-            isExpanded={isExpanded}
-            isSelected={isSelected}
-            isEditing={isEditing}
-            onRename={(newName) => handlers.onRenameFolder(folder.id, newName)}
-            onCancelEdit={handlers.onCancelEdit}
-          />
-        );
-      } else {
-        const note = item as Note;
-        return (
-          <TreeItem
-            key={key}
-            item={note}
-            type="note"
-            level={level}
-            isLast={isLast}
-            parentLines={parentLines}
-            onPress={() => handlers.onSelectNote(note)}
-            onLongPress={() => handlers.onLongPressNote(note)}
-            isSelected={isSelected}
-            isEditing={isEditing}
-            onRename={(newName) => handlers.onRenameNote(note.id, newName)}
-            onCancelEdit={handlers.onCancelEdit}
+            index={index}
           />
         );
       }
+      return (
+        <TreeItem
+          key={nodeData.key}
+          item={nodeData.item as Note}
+          type="note"
+          index={index}
+        />
+      );
     });
-  };
 
-  return <View>{renderTreeItems()}</View>;
+  return (
+    <Animated.View style={{ flex: 1, position: 'relative', overflow: 'visible', transform: [{ translateX: slideAnim }] }}>
+      <ScrollView>{renderTreeItems()}</ScrollView>
+    </Animated.View>
+  );
 };
 
 export default TreeRenderer;

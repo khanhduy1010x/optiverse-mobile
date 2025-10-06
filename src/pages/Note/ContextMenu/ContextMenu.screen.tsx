@@ -9,61 +9,80 @@ import {
 } from 'react-native';
 import Icon from '../../../components/common/Icon/Icon.component';
 
-import { ContextMenuProps } from '@/types/Note/ContextMenu.props';
+import { useAppDispatch, useAppSelector } from '@/redux/hook';
+import { isActiveContextMenu, itemContextMenu } from '@/redux/selectors/folderNoteUI.selector';
+import { hiddenContextMenu, showRenameMenu } from '@/redux/slices/folderNoteUI.slice';
+import { useFolder } from '@/hooks/database/useFolder';
+import { useNote } from '@/hooks/database/useNote';
 
-const ContextMenu: React.FC<ContextMenuProps> = ({
-  visible,
-  onClose,
-  onRename,
-  onDelete,
-  itemType,
-  itemName,
-}) => {
+const ContextMenu: React.FC = () => {
+  const item = useAppSelector(itemContextMenu);
+  const visible = useAppSelector(isActiveContextMenu)
+  const { deleteFolder } = useFolder();
+  const { deleteNote } = useNote();
+  const dispatch = useAppDispatch()
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={() => { dispatch(hiddenContextMenu()) }}
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
+      <Pressable style={styles.overlay} onPress={() => { dispatch(hiddenContextMenu()) }}>
         <View style={styles.menu}>
           <View style={styles.header}>
             <Icon
-              name={itemType === 'folder' ? 'folder' : 'noteFile'}
+              name={item?.type === 'folder' ? 'folder' : 'noteFile'}
               size={16}
-              color={itemType === 'folder' ? '#FFA500' : '#4A90E2'}
+              color={item?.type === 'folder' ? '#FFA500' : '#4A90E2'}
             />
-            <Text style={styles.itemName} numberOfLines={1}>
-              {itemName}
-            </Text>
+            <View style={styles.textWrapper}>
+              <Text style={styles.itemName} numberOfLines={1}>
+                {item?.item.title}
+              </Text>
+              <Text style={styles.itemTime}>
+                {item?.item.updatedAt
+                  ? new Date(item.item.updatedAt).toLocaleString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    hour12: false,
+                  })
+                  : 'Không có thông tin'}
+              </Text>
+            </View>
           </View>
-          
+
+
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
-              onRename();
-              onClose();
+              dispatch(showRenameMenu())
             }}
           >
             <Icon name="edit" size={16} color="#666" />
             <Text style={styles.menuText}>Đổi tên</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity
             style={[styles.menuItem, styles.deleteItem]}
             onPress={() => {
-              onDelete();
-              onClose();
+              if (!item) return;
+              if (item.type === "folder") {
+                deleteFolder(item.item.id);
+              } else {
+                deleteNote(item.item.id);
+              }
+
+              dispatch(hiddenContextMenu());
             }}
           >
             <Icon name="delete" size={16} color="#FF4444" />
             <Text style={[styles.menuText, styles.deleteText]}>Xóa</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity
             style={[styles.menuItem, styles.cancelItem]}
-            onPress={onClose}
+            onPress={() => { dispatch(hiddenContextMenu()) }}
           >
             <Text style={[styles.menuText, styles.cancelText]}>Hủy</Text>
           </TouchableOpacity>
@@ -83,7 +102,8 @@ const styles = StyleSheet.create({
   menu: {
     backgroundColor: 'white',
     borderRadius: 12,
-    minWidth: 200,
+    width: '80%',
+    maxWidth: 400,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -100,13 +120,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',
   },
-  itemName: {
+  textWrapper: {
     marginLeft: 8,
+    flex: 1,
+  },
+  itemName: {
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
-    flex: 1,
   },
+  itemTime: {
+    fontSize: 12,
+    color: '#888',
+    marginTop: 2,
+  },
+
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
