@@ -1,82 +1,201 @@
-import React, { useState } from 'react';
-import { SafeAreaView, View, Text, TextInput, Button, FlatList, Pressable, StyleSheet } from 'react-native';
-import { useTask } from '@/hooks/database/useTask';
-import { Task, TaskPriorityType, TaskStatusType } from '@/domain/entities/Task.entity';
+import React from 'react';
+import { View, Text, Button, FlatList, StyleSheet, Modal, TextInput, TouchableOpacity, SectionList } from 'react-native';
+import { ButtonIcon } from '@/components/common/Button/Button.component';
+import { useDeckList } from '@/hooks/flashcard/useDeckList';
+import COLORS from '@/constants/colors.constant';
+import { Header } from '@/components/common/Header/Header.component';
+import { useFlashcardList } from '@/hooks/flashcard/useFlashcardList';
+import { DeckItem } from '@/components/flashcard/CardItem.component';
+import { useTaskList } from '@/hooks/task/useTaskList';
 
-export default function TaskDemo() {
-  const { items, create, update, remove } = useTask();
-  const [title, setTitle] = useState('');
+export default function TaskList({ navigation, route }: any) {
 
-  const onAdd = async () => {
-    const t = title.trim();
-    if (!t) return;
-    await create({ title, status: TaskStatusType.pending, priority: TaskPriorityType.medium, });
-    setTitle('');
-  };
-
-  const onToggle = async (item: Task) => {
-
-    await update(item.id, {
-      ...item,
-      status: item.status === TaskStatusType.completed ? TaskStatusType.pending : TaskStatusType.completed
-    })
-  }
+  const {
+    renderItem,
+    modalDeleteVisible,
+    setModalDeleteVisible,
+    modalTooltipVisible,
+    setModalTooltipVisible,
+    modalCreateVisible, setModalCreateVisible,
+    title, setTitle,
+    handleDeleteSubmit,
+    handleCreateSubmit,
+    dataSectionList, setDataSectionList,
+  } = useTaskList({ navigation, route });
 
   return (
-    <View style={s.container}>
-      <Text style={s.h1}>Tasks</Text>
+    <View style={styles.container}>
+      <Header title={'Task list'}></Header>
 
-      <View style={s.row}>
-        <TextInput
-          style={s.input}
-          placeholder="New task…"
-          value={title}
-          onChangeText={setTitle}
-          onSubmitEditing={onAdd}
-          returnKeyType="done"
-        />
-        <Button title="Add" onPress={onAdd} />
-      </View>
-
-      <FlatList
-        data={items}
-        keyExtractor={(it) => it.id}
-        ItemSeparatorComponent={() => <View style={s.sep} />}
-        renderItem={({ item }) => (
-          <View style={s.item} key={item.id}>
-            <Pressable onPress={async () => {
-              await onToggle(item)
-            }} style={s.checkbox}>
-              <Text style={s.checkboxTxt}>{item.status === TaskStatusType.completed ? '✔' : ''}</Text>
-            </Pressable>
-
-            <Text style={[s.title, item.status && s.done]} numberOfLines={1}>
-              {item.title}
-            </Text>
-
-            <Button title='del' onPress={async () => {
-              await remove(item.id);
-            }} />
+      <SectionList
+        sections={dataSectionList}
+        renderItem={renderItem}
+        renderSectionHeader={({ section }) => (
+          <View key={section.date}>
+            <Text style={{fontWeight: 'bold'}}>{section.date}</Text>
           </View>
         )}
-        ListEmptyComponent={<Text style={s.empty}>Chưa có task nào</Text>}
-        contentContainerStyle={items.length === 0 && { flex: 1, justifyContent: 'center' }}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{
+          gap: 8,
+          padding: 8,
+        }}
       />
+
+      <ButtonIcon iconName='add'
+        onPress={() => {
+          setModalCreateVisible(true)
+        }}
+        style={{
+          backgroundColor: COLORS.red500
+        }}
+      ></ButtonIcon>
+
+      {/* Modal Tooltip  */}
+      {modalTooltipVisible && <Modal
+        animationType="fade"
+        transparent={true}
+        visible={modalTooltipVisible}
+        onRequestClose={() => setModalTooltipVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Actions for task</Text>
+
+            <TouchableOpacity onPress={() => {
+              setModalTooltipVisible(false);
+              setModalDeleteVisible(true)
+            }} style={styles.actionButton}>
+              <Text style={styles.buttonText}>Delete</Text>
+            </TouchableOpacity>
+
+            {/* Nút đóng modal */}
+            <TouchableOpacity onPress={() => setModalTooltipVisible(false)} style={styles.cancelButton}>
+              <Text style={styles.buttonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>}
+
+      {/* Modal Create  */}
+      {modalCreateVisible && <Modal
+        animationType="fade"
+        transparent={true}
+        visible={modalCreateVisible}
+        onRequestClose={() => setModalCreateVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Create Task</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your title"
+              value={title}
+              onChangeText={setTitle}
+            />
+            <View style={styles.buttonsContainer}>
+              <TouchableOpacity onPress={() => {
+                setTitle('');
+                setModalCreateVisible(false);
+              }} style={styles.cancelButton}>
+                <Text style={styles.buttonText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleCreateSubmit} style={styles.saveButton}>
+                <Text style={styles.buttonText}>Save</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>}
+
+      {/* Modal Delete  */}
+      {modalDeleteVisible && <Modal
+        animationType="fade"
+        transparent={true}
+        visible={modalDeleteVisible}
+        onRequestClose={() => setModalDeleteVisible(false)} // Đóng khi nhấn nút back trên Android
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Are you sure to delete this task</Text>
+            <View style={styles.buttonsContainer}>
+              <TouchableOpacity onPress={() => {
+                setModalDeleteVisible(false);
+              }} style={styles.cancelButton}>
+                <Text style={styles.buttonText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleDeleteSubmit} style={styles.saveButton}>
+                <Text style={styles.buttonText}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>}
+
+
     </View>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  h1: { fontSize: 24, fontWeight: '700', marginBottom: 12 },
-  row: { flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 12 },
-  input: { flex: 1, borderWidth: 1, borderColor: '#ddd', borderRadius: 8, paddingHorizontal: 12, height: 42 },
-  sep: { height: 8 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: '#888', alignItems: 'center', justifyContent: 'center' },
-  checkboxTxt: { fontSize: 16 },
-  title: { flex: 1, fontSize: 16 },
-  done: { textDecorationLine: 'line-through', color: '#999' },
-  del: { fontSize: 16, color: '#d33', paddingHorizontal: 4 },
-  empty: { textAlign: 'center', color: '#888' },
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.white900,
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    textAlign: 'center'
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)', // Màu nền mờ
+  },
+  modalContent: {
+    width: 300,
+    padding: 20,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 20,
+  },
+  input: {
+    width: '100%',
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 5,
+    marginBottom: 20,
+  },
+  buttonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  cancelButton: {
+    backgroundColor: '#ccc',
+    padding: 10,
+    borderRadius: 5,
+    width: '45%',
+    textAlign: 'center'
+  },
+  saveButton: {
+    backgroundColor: '#28a745',
+    padding: 10,
+    borderRadius: 5,
+    width: '45%',
+  },
+  actionButton: {
+    backgroundColor: '#28a745',
+    padding: 10,
+    borderRadius: 5,
+    width: '80%',
+    marginBottom: 10,
+  },
 });

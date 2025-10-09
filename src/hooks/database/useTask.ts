@@ -27,6 +27,8 @@ export function useTask() {
 
   return {
     items,
+    getList: () => repo.list(),
+    getTask: (id: string) => repo.get(id),
     create: (input: TaskInput) => repo.create(input),
     update: (id: string, input: TaskInput) => repo.update(id, input),
     remove: (id: string) => repo.delete(id),

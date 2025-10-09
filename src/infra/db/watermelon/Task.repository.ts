@@ -42,6 +42,32 @@ export class TaskRepository implements ITaskRepository {
     return results;
   }
 
+  async get(id: string): Promise<Task> {
+    const task = await this.col.find(id);
+    const taskEvents = await this.eventCol.query(
+      Q.sortBy('updated_at', Q.desc),
+      Q.where('task_id', id)
+    ).fetch();
+
+    return {
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      status: task.status,
+      taskEvents: taskEvents.map((ev) => ({
+        id: ev.id,
+        taskId: ev.taskId,
+        startTime: ev.startTime,
+        endTime: ev.endTime,
+        repeatType: ev.repeatType,
+        repeatDays: ev.repeatDays,
+        updatedAt: ev.updatedAt
+      })),
+      updatedAt: task.updatedAt
+    }
+  }
+
   async create(input: TaskInput): Promise<{ taskId: string; eventId: string }> {
     const taskId = uuidv4();
     const eventId = uuidv4();
@@ -56,10 +82,11 @@ export class TaskRepository implements ITaskRepository {
       rec.updatedAt = now;
     })
 
+
     const eventRec = this.eventCol.prepareCreate((rec: TaskEventModel) => {
       (rec as any)._raw.id = eventId;
-      rec.startTime = input.startTime ?? 0;
-      rec.endTime = input.endTime ?? 0;
+      rec.startTime = input.startTime ?? now;
+      rec.endTime = input.endTime ?? now + 7 * 24 * 60 * 60 * 1000;
       rec.repeatType = input.repeatType ?? EventRepeatType.none;
       rec.repeatDaysRaw = JSON.stringify(input.repeatDays ?? []);
       rec.updatedAt = now;

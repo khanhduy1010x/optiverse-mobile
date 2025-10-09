@@ -12,6 +12,7 @@ import {
 } from './navigation.types';
 import DeckList from '../pages/Flashcard/DeckList.page';
 import TaskList from '../pages/Task/TaskList.page';
+import TaskDetail from '../pages/Task/TaskDetail.page';
 import Note from '../pages/Note/Note.page';
 import Focus from '../pages/Focus/Focus.page';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -36,8 +37,13 @@ const FocusStack = createStackNavigator<FocusStackParamList>();
 
 function TaskStackScreen() {
   return (
-    <TaskStack.Navigator>
+    <TaskStack.Navigator screenOptions={
+      {
+        headerShown: false,
+      }
+    }>
       <TaskStack.Screen name="TaskList" component={TaskList} />
+      <TaskStack.Screen name="TaskDetail" component={TaskDetail} />
     </TaskStack.Navigator>
   );
 }
@@ -61,7 +67,6 @@ function FlashcardStackScreen() {
     <FlashcardStack.Navigator screenOptions={
       {
         headerShown: false,
-        
       }
     }>
       <FlashcardStack.Screen name="Deck List" component={DeckList} />
@@ -70,7 +75,7 @@ function FlashcardStackScreen() {
       <FlashcardStack.Screen name="Edit Flashcard" component={EditFlashcard} />
       <FlashcardStack.Screen name='Learn' component={LearnFlashcard} options={{
         ...TransitionPresets.SlideFromRightIOS
-      }}/>
+      }} />
     </FlashcardStack.Navigator>
   );
 }
