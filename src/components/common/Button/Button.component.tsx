@@ -1,15 +1,16 @@
 import { IconName } from "@/assets/icons";
 import { TouchableOpacity, Text, StyleSheet, TouchableOpacityProps } from "react-native";
-import Icon from "../Icon/Icon.component";
+import Icon, { IconProps } from "../Icon/Icon.component";
 import COLORS from "@/constants/colors.constant";
 
 export type ButtonIconProps = TouchableOpacityProps & {
-  iconName?: IconName
+  iconName?: IconName,
+  color?: string
 }
 
-export const ButtonIcon: React.FC<ButtonIconProps> = ({iconName = 'add', ...props}) => {
-  return <TouchableOpacity style={styles.addButton} {...props}>
-    <Icon name={iconName} color={COLORS.white900}  size={24}/>
+export const ButtonIcon: React.FC<ButtonIconProps> = ({ iconName = 'add', color, style, ...props }) => {
+  return <TouchableOpacity style={[styles.addButton, style]} {...props}>
+    <Icon name={iconName} color={color ? color : COLORS.white900} size={24} />
   </TouchableOpacity>
 }
 
@@ -26,6 +27,6 @@ const styles = StyleSheet.create({
     bottom: 20,
     right: 20,
   },
-  
+
 });
 

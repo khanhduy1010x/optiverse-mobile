@@ -12,8 +12,10 @@ import {
 } from './navigation.types';
 import DeckList from '../pages/Flashcard/DeckList.page';
 import TaskList from '../pages/Task/TaskList.page';
+import TaskDetail from '../pages/Task/TaskDetail.page';
 import Note from '../pages/Note/Note.page';
 import Focus from '../pages/Focus/Focus.page';
+import FocusList from '../pages/Focus/FocusList.page';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { TouchableOpacity, View, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +26,8 @@ import FlashcardList from '@/pages/Flashcard/FlashcardList.page';
 import AddFlashcard from '@/pages/Flashcard/AddFlashcard.page';
 import EditFlashcard from '@/pages/Flashcard/EditFlashcard.page';
 import LearnFlashcard from '@/pages/Flashcard/Learn.page';
+
+import { navigationRef } from './navigationRef';
 
 StatusBar.setBarStyle('dark-content');
 
@@ -36,8 +40,13 @@ const FocusStack = createStackNavigator<FocusStackParamList>();
 
 function TaskStackScreen() {
   return (
-    <TaskStack.Navigator>
+    <TaskStack.Navigator screenOptions={
+      {
+        headerShown: false,
+      }
+    }>
       <TaskStack.Screen name="TaskList" component={TaskList} />
+      <TaskStack.Screen name="TaskDetail" component={TaskDetail} />
     </TaskStack.Navigator>
   );
 }
@@ -61,7 +70,6 @@ function FlashcardStackScreen() {
     <FlashcardStack.Navigator screenOptions={
       {
         headerShown: false,
-        
       }
     }>
       <FlashcardStack.Screen name="Deck List" component={DeckList} />
@@ -70,7 +78,7 @@ function FlashcardStackScreen() {
       <FlashcardStack.Screen name="Edit Flashcard" component={EditFlashcard} />
       <FlashcardStack.Screen name='Learn' component={LearnFlashcard} options={{
         ...TransitionPresets.SlideFromRightIOS
-      }}/>
+      }} />
     </FlashcardStack.Navigator>
   );
 }
@@ -85,8 +93,13 @@ function NoteStackScreen() {
 
 function FocusStackScreen() {
   return (
-    <FocusStack.Navigator>
+    <FocusStack.Navigator screenOptions={
+      {
+        headerShown: false,
+      }
+    }>
       <FocusStack.Screen name="Focus" component={Focus} />
+      <FocusStack.Screen name="FocusList" component={FocusList} />
     </FocusStack.Navigator>
   );
 }
@@ -128,7 +141,7 @@ const DEFAULT_SIZE = 28;
 
 export default function AppNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Tab.Navigator
         tabBar={(props) => <TabBar {...props}></TabBar>}
         screenOptions={{
@@ -173,7 +186,6 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     >
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
-
         const isFocused = state.index === index;
 
         const onPress = () => {

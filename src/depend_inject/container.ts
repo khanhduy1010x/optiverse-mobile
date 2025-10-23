@@ -8,6 +8,8 @@ import { FolderRepository } from "@/infra/db/watermelon/Folder.repository";
 import { NoteRepository } from "@/infra/db/watermelon/Note.repository";
 import { IFolderNoteRepository } from "@/domain/ports/FolderNote.repository.interface";
 import { FolderNoteRepository } from "@/infra/db/watermelon/FolderNote.repository";
+import { IFocusRepository } from "@/domain/ports/Focus.repository.interface";
+import { FocusRepository } from "@/infra/db/watermelon/Focus.repository";
 
 class Container {
   taskRepo: ITaskRepository = new TaskRepository();
@@ -15,6 +17,7 @@ class Container {
   noteRepo: INoteRepository = new NoteRepository();
   folderNoteRepo: IFolderNoteRepository = new FolderNoteRepository();
   flashcardRepo: IFlashcardRepository = new FlashcardRepository();
+  focusRepo: IFocusRepository = new FocusRepository();
 }
 
 export const container = new Container();

@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from "@nozbe/watermelondb";
 
 export const schema = appSchema({
-  version: 5,
+  version: 6,
   tables: [
     tableSchema({
       name: "tasks",
@@ -10,6 +10,7 @@ export const schema = appSchema({
         { name: "description", type: "string" },
         { name: "status", type: "string" },
         { name: "priority", type: "string" },
+        { name: "created_at", type: "number", isIndexed: true },
         { name: "updated_at", type: "number", isIndexed: true },
       ],
     }),
@@ -88,6 +89,19 @@ export const schema = appSchema({
         { name: "old_stability", type: "number" },
         { name: "new_stability", type: "number" },
         { name: "new_difficulty", type: "number" },
+      ],
+    }),
+    tableSchema({
+      name: "focus_sessions",
+      columns: [
+        { name: "mode", type: "string" },
+        { name: "start_time", type: "number" },
+        { name: "end_time", type: "number", isOptional: true },
+        { name: "elapsed_ms", type: "number" },
+        { name: "target_ms", type: "number", isOptional: true },
+        { name: "auto_start", type: "boolean" },
+        { name: "status", type: "string" },
+        { name: "updated_at", type: "number", isIndexed: true },
       ],
     }),
   ],

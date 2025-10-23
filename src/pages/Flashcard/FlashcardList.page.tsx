@@ -54,7 +54,7 @@ export default function FlashcardList({ navigation, route }: any) {
           }}
           ListHeaderComponent={<View>
             {
-              dueFlashcards.length > 0 && <Text style={{
+              dueFlashcards.length > 0 && learnedFlashcards.length > 0 && <Text style={{
                 color: COLORS.black500,
                 fontWeight: 'bold',
                 marginBottom: -8,

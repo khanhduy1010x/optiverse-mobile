@@ -4,7 +4,7 @@ import COLORS from '../../../constants/colors.constant';
 import { SvgProps } from 'react-native-svg';
 // import { useTheme } from '../../../contexts/theme.context';
 
-interface IconProps extends SvgProps {
+export interface IconProps extends SvgProps {
   name: IconName;
   size?: number;
   color?: string;

@@ -8,8 +8,8 @@ export type SettingsStackParamList = {
 };
 
 export type FlashcardStackParamList = {
-    "Deck List": undefined;  
-    "Flashcard List": undefined; 
+    "Deck List": undefined;
+    "Flashcard List": undefined;
     "Add Flashcard": undefined;
     "Edit Flashcard": undefined;
     "Learn": undefined
@@ -17,6 +17,7 @@ export type FlashcardStackParamList = {
 
 export type TaskStackParamList = {
     TaskList: undefined;
+    TaskDetail: undefined;
 };
 
 export type NoteStackParamList = {
@@ -25,6 +26,7 @@ export type NoteStackParamList = {
 
 export type FocusStackParamList = {
     Focus: undefined;
+    FocusList: undefined;
 };
 
 export type RootTabParamList = {

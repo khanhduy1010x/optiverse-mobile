@@ -16,6 +16,7 @@ export function useTask() {
           description: m.description,
           status: m.status,
           priority: m.priority,
+          createdAt: (m as any).createdAt ?? m.updatedAt,
           updatedAt: m.updatedAt,
           taskEvents: m.taskEvents
         })))
@@ -27,6 +28,8 @@ export function useTask() {
 
   return {
     items,
+    getList: () => repo.list(),
+    getTask: (id: string) => repo.get(id),
     create: (input: TaskInput) => repo.create(input),
     update: (id: string, input: TaskInput) => repo.update(id, input),
     remove: (id: string) => repo.delete(id),

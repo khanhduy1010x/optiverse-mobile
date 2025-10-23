@@ -24,6 +24,7 @@ export type Task = {
   description: string;
   status: TaskStatusType;
   priority: TaskPriorityType;
+  createdAt: number;
   updatedAt: number;
 
   taskEvents: TaskEvent[]
