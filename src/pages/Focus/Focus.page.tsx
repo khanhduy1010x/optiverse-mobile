@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert } from 'react-native';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert, Animated, Easing } from 'react-native';
 import COLORS from '@/constants/colors.constant';
 import Icon from '@/components/common/Icon/Icon.component';
 import { Accelerometer } from 'expo-sensors';
@@ -21,6 +21,46 @@ export default function Focus() {
   const [isCountdownModalOpen, setCountdownModalOpen] = useState(false);
   const [countdownMinutesInput, setCountdownMinutesInput] = useState('25');
   const [countdownSecondsInput, setCountdownSecondsInput] = useState('0');
+
+  // Concentric rings animation
+  const ring1 = useRef(new Animated.Value(0)).current;
+  const ring2 = useRef(new Animated.Value(0)).current;
+  const ring3 = useRef(new Animated.Value(0)).current;
+  const ringAnimations = useRef<Animated.CompositeAnimation[]>([]).current;
+
+  useEffect(() => {
+    // Stop existing loops
+    ringAnimations.forEach((a) => a.stop());
+    ringAnimations.length = 0;
+
+    if (timer.isRunning) {
+      const mkLoop = (val: Animated.Value, delayMs: number) =>
+        Animated.loop(
+          Animated.sequence([
+            Animated.delay(delayMs),
+            Animated.timing(val, { toValue: 1, duration: 5000, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+            Animated.timing(val, { toValue: 0, duration: 5000, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+          ])
+        );
+
+      const FADE_MS = 5000; // fade-in/out duration per ring
+      const CYCLE_MS = FADE_MS * 2; // full pulse (in + out)
+      const DELAY_STEP = Math.floor(CYCLE_MS / 3); // even phase spacing
+      ringAnimations.push(mkLoop(ring1, 0));
+      ringAnimations.push(mkLoop(ring2, DELAY_STEP));
+      ringAnimations.push(mkLoop(ring3, DELAY_STEP * 2));
+
+      ringAnimations.forEach((a) => a.start());
+    } else {
+      ring1.setValue(0);
+      ring2.setValue(0);
+      ring3.setValue(0);
+    }
+
+    return () => {
+      ringAnimations.forEach((a) => a.stop());
+    };
+  }, [timer.isRunning]);
 
   useEffect(() => {
     return () => {
@@ -96,6 +136,12 @@ export default function Focus() {
     };
   }, [timer.isRunning, timer.mode]);
 
+  // Animated ring styles
+  const ringStyle = (val: Animated.Value) => ({
+    opacity: val.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0] }),
+    transform: [{ scale: val.interpolate({ inputRange: [0, 1], outputRange: [1, 5] }) }],
+  });
+
   return (
     <View style={styles.container}>
       <Header title={'Focus Timer'} menu={{
@@ -105,8 +151,15 @@ export default function Focus() {
       }}></Header>
       <View style={styles.contentContainer}>
 
-        <View style={styles.logoCircle}>
-          <Image source={require('@/assets/icon.png')} style={styles.logoImage} resizeMode="contain" />
+        <View style={styles.circleContainer}>
+          {/* Pulsing concentric rings */}
+          <Animated.View style={[styles.ring, ringStyle(ring1)]} pointerEvents="none" />
+          <Animated.View style={[styles.ring, ringStyle(ring2)]} pointerEvents="none" />
+          <Animated.View style={[styles.ring, ringStyle(ring3)]} pointerEvents="none" />
+
+          <View style={[styles.logoCircle]}>
+            <Image source={require('@/assets/icon-transparent.png')} style={styles.logoImage} resizeMode="contain" />
+          </View>
         </View>
 
         <Text style={styles.timerText}>{formattedTime}</Text>
@@ -193,18 +246,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 24,
   },
+  circleContainer: {
+    width: 240,
+    height: 240,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ring: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    borderWidth: 120,
+    borderColor: COLORS.yellow300,
+  },
   logoCircle: {
     width: 240,
     height: 240,
     borderRadius: 120,
-    borderWidth: 1,
-    borderColor: COLORS.black100,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
   logoImage: {
     width: '70%',
     height: '70%',
+
   },
   timerText: {
     fontSize: 40,

@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   banner: {
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    backgroundColor: "#ffb951b7",
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
