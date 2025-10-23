@@ -26,6 +26,7 @@ export type NoteStackParamList = {
 
 export type FocusStackParamList = {
     Focus: undefined;
+    FocusList: undefined;
 };
 
 export type RootTabParamList = {

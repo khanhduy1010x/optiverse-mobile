@@ -16,6 +16,7 @@ export function useTask() {
           description: m.description,
           status: m.status,
           priority: m.priority,
+          createdAt: (m as any).createdAt ?? m.updatedAt,
           updatedAt: m.updatedAt,
           taskEvents: m.taskEvents
         })))

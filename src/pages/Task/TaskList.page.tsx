@@ -1,12 +1,11 @@
 import React from 'react';
-import { View, Text, Button, FlatList, StyleSheet, Modal, TextInput, TouchableOpacity, SectionList } from 'react-native';
+import { View, Text, Button, FlatList, StyleSheet, Modal, TextInput, TouchableOpacity, SectionList, Pressable } from 'react-native';
 import { ButtonIcon } from '@/components/common/Button/Button.component';
-import { useDeckList } from '@/hooks/flashcard/useDeckList';
 import COLORS from '@/constants/colors.constant';
 import { Header } from '@/components/common/Header/Header.component';
-import { useFlashcardList } from '@/hooks/flashcard/useFlashcardList';
-import { DeckItem } from '@/components/flashcard/CardItem.component';
 import { useTaskList } from '@/hooks/task/useTaskList';
+import Icon from '@/components/common/Icon/Icon.component';
+import { TaskPriorityType } from '@/domain/entities/Task.entity';
 
 export default function TaskList({ navigation, route }: any) {
 
@@ -18,6 +17,8 @@ export default function TaskList({ navigation, route }: any) {
     setModalTooltipVisible,
     modalCreateVisible, setModalCreateVisible,
     title, setTitle,
+    description, setDescription,
+    createPriority, setCreatePriority,
     handleDeleteSubmit,
     handleCreateSubmit,
     dataSectionList, setDataSectionList,
@@ -82,30 +83,75 @@ export default function TaskList({ navigation, route }: any) {
         animationType="fade"
         transparent={true}
         visible={modalCreateVisible}
-        onRequestClose={() => setModalCreateVisible(false)}
+        onRequestClose={() => {
+          setTitle('');
+          setDescription('');
+          setCreatePriority(TaskPriorityType.medium);
+          setModalCreateVisible(false);
+        }}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Create Task</Text>
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => {
+            setTitle('');
+            setDescription('');
+            setCreatePriority(TaskPriorityType.medium);
+            setModalCreateVisible(false);
+          }}
+        >
+          <Pressable style={[styles.modalContent, styles.createCard]} onPress={() => {}}>
+
             <TextInput
-              style={styles.input}
-              placeholder="Enter your title"
+              style={styles.createTitleInput}
+              placeholder="Title"
               value={title}
               onChangeText={setTitle}
             />
-            <View style={styles.buttonsContainer}>
-              <TouchableOpacity onPress={() => {
-                setTitle('');
-                setModalCreateVisible(false);
-              }} style={styles.cancelButton}>
-                <Text style={styles.buttonText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleCreateSubmit} style={styles.saveButton}>
-                <Text style={styles.buttonText}>Save</Text>
+
+            <TextInput
+              style={styles.createDescriptionInput}
+              placeholder="Description"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+            />
+
+            <View style={styles.actionRow}>
+              <View style={styles.iconGroup}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.iconButton}
+                >
+                  <Icon name={'tag'} size={18} color={COLORS.black300} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.iconButton}
+                  onPress={() => {
+                    const next = createPriority === 'low'
+                      ? 'medium'
+                      : createPriority === 'medium'
+                        ? 'high'
+                        : 'low';
+                    setCreatePriority(next as any);
+                  }}
+                >
+                  <Icon
+                    name={'flag'}
+                    size={18}
+                    color={createPriority === 'high' ? COLORS.red500 : createPriority === 'medium' ? COLORS.yellow500 : COLORS.black300}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity onPress={handleCreateSubmit} style={styles.inlineSaveButton}>
+                <View style={{ transform: [{ rotate: '-90deg' }] }}>
+                  <Icon name={'arrow'} size={20} color={COLORS.white900} />
+                </View>
               </TouchableOpacity>
             </View>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>}
 
       {/* Modal Delete  */}
@@ -154,11 +200,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.5)', // Màu nền mờ
   },
   modalContent: {
-    width: 300,
+    width: '90%',
     padding: 20,
     backgroundColor: '#fff',
     borderRadius: 10,
     alignItems: 'center',
+  },
+  createCard: {
+    alignItems: 'flex-start',
+    position: 'relative',
+    paddingBottom: 20,
+    gap: 8,
   },
   modalTitle: {
     fontSize: 18,
@@ -172,6 +224,76 @@ const styles = StyleSheet.create({
     borderColor: '#ccc',
     borderRadius: 5,
     marginBottom: 20,
+  },
+  createTitleInput: {
+    width: '100%',
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.black700,
+    paddingVertical: 8,
+  },
+  createDescriptionInput: {
+    width: '100%',
+    fontSize: 14,
+    color: COLORS.black300,
+    paddingVertical: 6,
+  },
+  iconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    width: '100%',
+  },
+  iconGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    flex: 1,
+  },
+  iconButton: {
+    padding: 6,
+    borderRadius: 6,
+  },
+  inlineSaveButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.red500,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  floatingSaveButton: {
+    position: 'absolute',
+    right: 16,
+    bottom: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.red500,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  closeButtonTop: {
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    padding: 6,
+    zIndex: 1,
   },
   buttonsContainer: {
     flexDirection: 'row',

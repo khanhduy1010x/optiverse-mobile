@@ -28,7 +28,7 @@ export const Header = ({ title, hasBack = false, menu }: HeaderProps) => {
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 20,
+    marginTop: 28,
     padding: 10,
 
     flexDirection: 'row',

@@ -8,14 +8,14 @@ interface TaskItemProps extends TouchableOpacityProps {
     onToggle: () => void;
 }
 
-export const TaskItem: React.FC<TaskItemProps> = ({ item, onToggle, onPress, ...props }) => {
+export const TaskItem: React.FC<TaskItemProps> = ({ item, onToggle, onPress, onLongPress, ...props }) => {
     return <View  {...props} style={styles.container}>
         <TouchableOpacity style={[styles.circle, (item.status === TaskStatusType.completed) && styles.circleSelected]} onPress={onToggle}>
             {
                 item.status === TaskStatusType.completed && <Icon name="check" color={COLORS.white900} size={14}></Icon>
             }
         </TouchableOpacity>
-        <TouchableOpacity onPress={onPress} style={{flex: 1, justifyContent: 'center', }}>
+        <TouchableOpacity onPress={onPress} onLongPress={onLongPress} style={{flex: 1, justifyContent: 'center', }}>
             <Text style={styles.label}>{item.title}</Text>
         </TouchableOpacity>
     </View>

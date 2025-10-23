@@ -14,7 +14,7 @@ export class TaskRepository implements ITaskRepository {
   }
 
   async list(): Promise<Task[]> {
-    const rows = await this.col.query(Q.sortBy('updated_at', Q.desc)).fetch();
+    const rows = await this.col.query(Q.sortBy('created_at', Q.desc)).fetch();
 
     const results = await Promise.all(
       rows.map(async (m) => {
@@ -25,6 +25,7 @@ export class TaskRepository implements ITaskRepository {
           description: m.description,
           status: m.status,
           priority: m.priority,
+          createdAt: m.createdAt,
           updatedAt: m.updatedAt,
           taskEvents: events.map((ev: TaskEventModel) => ({
             id: ev.id,
@@ -55,6 +56,7 @@ export class TaskRepository implements ITaskRepository {
       description: task.description,
       priority: task.priority,
       status: task.status,
+      createdAt: task.createdAt,
       taskEvents: taskEvents.map((ev) => ({
         id: ev.id,
         taskId: ev.taskId,
@@ -79,6 +81,7 @@ export class TaskRepository implements ITaskRepository {
       rec.description = input.description ?? '';
       rec.priority = input.priority;
       rec.status = input.status;
+      rec.createdAt = now;
       rec.updatedAt = now;
     })
 
@@ -110,7 +113,15 @@ export class TaskRepository implements ITaskRepository {
       .fetch()
       .then(rows => rows[0] ?? null)
 
-    let eventId = existingEvent?.id ?? uuidv4();
+    // Only update event if any event-related field is present in the input
+    const shouldUpdateEvent = (
+      ('startTime' in input) ||
+      ('endTime' in input) ||
+      ('repeatType' in input) ||
+      ('repeatDays' in input)
+    );
+
+    let eventId = existingEvent?.id ?? '';
 
     const taskPatch = task.prepareUpdate((rec: TaskModel) => {
       rec.title = input.title;
@@ -120,32 +131,50 @@ export class TaskRepository implements ITaskRepository {
       rec.updatedAt = now;
     })
 
-    let eventRec;
-    if (existingEvent) {
-      eventRec = existingEvent.prepareUpdate((rec: TaskEventModel) => {
-        rec.startTime = input.startTime ?? 0;
-        rec.endTime = input.endTime ?? 0;
-        rec.repeatType = input.repeatType ?? EventRepeatType.none;
-        rec.repeatDaysRaw = JSON.stringify(input.repeatDays ?? []);
-        rec.updatedAt = now;
-      })
+    // Prepare optional event patch only when event-related fields were provided
+    const patches: any[] = [taskPatch];
 
-      eventId = existingEvent.id;
-    } else {
-      eventRec = this.eventCol.prepareCreate((rec: TaskEventModel) => {
-        (rec as any)._raw.id = eventId;
-        rec.startTime = input.startTime ?? 0;
-        rec.endTime = input.endTime ?? 0;
-        rec.repeatType = input.repeatType ?? EventRepeatType.none;
-        rec.repeatDaysRaw = JSON.stringify(input.repeatDays ?? []);
-        rec.updatedAt = now;
+    if (shouldUpdateEvent) {
+      let eventRec;
+      if (existingEvent) {
+        eventRec = existingEvent.prepareUpdate((rec: TaskEventModel) => {
+          if (('startTime' in input) && input.startTime !== undefined) {
+            rec.startTime = input.startTime;
+          }
+          if (('endTime' in input) && input.endTime !== undefined) {
+            rec.endTime = input.endTime;
+          }
+          if (('repeatType' in input) && input.repeatType !== undefined) {
+            rec.repeatType = input.repeatType;
+          }
+          if (('repeatDays' in input) && input.repeatDays !== undefined) {
+            rec.repeatDaysRaw = JSON.stringify(input.repeatDays);
+          }
+          rec.updatedAt = now;
+        })
 
-        (rec as any)._raw.task_id = id;
-      })
+        eventId = existingEvent.id;
+      } else {
+        const newEventId = uuidv4();
+        eventRec = this.eventCol.prepareCreate((rec: TaskEventModel) => {
+          (rec as any)._raw.id = newEventId;
+          // Apply defaults similar to create()
+          rec.startTime = input.startTime ?? now;
+          rec.endTime = input.endTime ?? (now + 7 * 24 * 60 * 60 * 1000);
+          rec.repeatType = input.repeatType ?? EventRepeatType.none;
+          rec.repeatDaysRaw = JSON.stringify(input.repeatDays ?? []);
+          rec.updatedAt = now;
+
+          (rec as any)._raw.task_id = id;
+        })
+        eventId = newEventId;
+      }
+
+      patches.push(eventRec);
     }
 
     await wmelonDb.write(async () => {
-      await wmelonDb.batch(taskPatch, eventRec);
+      await wmelonDb.batch(...patches);
     })
 
     return { taskId: id, eventId };

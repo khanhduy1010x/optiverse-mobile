@@ -18,7 +18,9 @@ export const useTaskList = ({ navigation, route }: any) => {
 	const [modalTooltipVisible, setModalTooltipVisible] = useState(false);
 	const [selectedTask, setSelectedTask] = useState<Task | undefined>();
 	const { items, getList, create, update, remove } = useTask();
-	const [title, setTitle] = useState('');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [createPriority, setCreatePriority] = useState<TaskPriorityType>(TaskPriorityType.medium);
 	const [dataSectionList, setDataSectionList] = useState<TaskSectionProps[]>([]);
 
 
@@ -41,7 +43,7 @@ export const useTaskList = ({ navigation, route }: any) => {
 		}, [items])
 	)
 
-	const renderItem = ({ item }: { item: Task }) => (
+  const renderItem = ({ item }: { item: Task }) => (
 		<TaskItem item={item} onToggle={async () => {
 			await update(item.id, {
 				priority: item.priority,
@@ -54,6 +56,10 @@ export const useTaskList = ({ navigation, route }: any) => {
 				navigation.navigate('TaskDetail', {
 					id: item.id
 				})
+			}}
+			onLongPress={() => {
+				setSelectedTask(item);
+				setModalDeleteVisible(true);
 			}}
 		></TaskItem>
 	);
@@ -71,33 +77,38 @@ export const useTaskList = ({ navigation, route }: any) => {
 		setModalDeleteVisible(false);
 	}
 
-	const handleCreateSubmit = async () => {
-		if (title === '') {
-			return;
-		}
+  const handleCreateSubmit = async () => {
+    if (title === '') {
+      return;
+    }
 
-		await create({
-			title,
-			priority: TaskPriorityType.medium,
-			status: TaskStatusType.pending
-		})
+    await create({
+      title,
+      description,
+      priority: createPriority,
+      status: TaskStatusType.pending
+    })
 
-		setTitle('');
-		setModalCreateVisible(false);
-	}
+    setTitle('');
+    setDescription('');
+    setCreatePriority(TaskPriorityType.medium);
+    setModalCreateVisible(false);
+  }
 
-	return {
-		renderItem,
-		modalDeleteVisible,
-		setModalDeleteVisible,
-		modalTooltipVisible,
-		setModalTooltipVisible,
-		modalCreateVisible, setModalCreateVisible,
-		title, setTitle,
-		handleDeleteSubmit,
-		handleCreateSubmit,
-		dataSectionList, setDataSectionList,
-	}
+  return {
+    renderItem,
+    modalDeleteVisible,
+    setModalDeleteVisible,
+    modalTooltipVisible,
+    setModalTooltipVisible,
+    modalCreateVisible, setModalCreateVisible,
+    title, setTitle,
+    description, setDescription,
+    createPriority, setCreatePriority,
+    handleDeleteSubmit,
+    handleCreateSubmit,
+    dataSectionList, setDataSectionList,
+  }
 }
 
 const styles = StyleSheet.create({

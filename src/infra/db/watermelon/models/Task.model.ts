@@ -14,6 +14,7 @@ export default class TaskModel extends Model {
   @text('description') description!: string;
   @field('status') status!: TaskStatusType;
   @field('priority') priority!: TaskPriorityType;
+  @field('created_at') createdAt!: number;
   @field('updated_at') updatedAt!: number;
 
   @children('task_events') taskEvents!: Query<TaskEventModel>

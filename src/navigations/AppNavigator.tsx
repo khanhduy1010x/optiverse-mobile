@@ -15,6 +15,7 @@ import TaskList from '../pages/Task/TaskList.page';
 import TaskDetail from '../pages/Task/TaskDetail.page';
 import Note from '../pages/Note/Note.page';
 import Focus from '../pages/Focus/Focus.page';
+import FocusList from '../pages/Focus/FocusList.page';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { TouchableOpacity, View, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -90,8 +91,13 @@ function NoteStackScreen() {
 
 function FocusStackScreen() {
   return (
-    <FocusStack.Navigator>
+    <FocusStack.Navigator screenOptions={
+      {
+        headerShown: false,
+      }
+    }>
       <FocusStack.Screen name="Focus" component={Focus} />
+      <FocusStack.Screen name="FocusList" component={FocusList} />
     </FocusStack.Navigator>
   );
 }
@@ -178,7 +184,6 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     >
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
-
         const isFocused = state.index === index;
 
         const onPress = () => {

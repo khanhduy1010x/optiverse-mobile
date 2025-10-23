@@ -5,6 +5,7 @@ import FolderModel from './models/Folder.model';
 import NoteModel from './models/Note.model';
 import { schema } from './schema';
 import { FlashcardDeckModel, FlashcardModel, ReviewModel } from './models/Flashcard.model';
+import FocusSessionModel from './models/Focus.model';
 
 const adapter = new SQLiteAdapter({ schema, jsi: true });
-export const wmelonDb = new Database({ adapter, modelClasses: [TaskModel, TaskEventModel, FlashcardDeckModel, FlashcardModel, ReviewModel, FolderModel, NoteModel] });
+export const wmelonDb = new Database({ adapter, modelClasses: [TaskModel, TaskEventModel, FlashcardDeckModel, FlashcardModel, ReviewModel, FolderModel, NoteModel, FocusSessionModel] });
