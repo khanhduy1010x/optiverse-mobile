@@ -27,6 +27,8 @@ import AddFlashcard from '@/pages/Flashcard/AddFlashcard.page';
 import EditFlashcard from '@/pages/Flashcard/EditFlashcard.page';
 import LearnFlashcard from '@/pages/Flashcard/Learn.page';
 
+import { navigationRef } from './navigationRef';
+
 StatusBar.setBarStyle('dark-content');
 
 const DashboardStack = createStackNavigator<DashboardStackParamList>();
@@ -139,7 +141,7 @@ const DEFAULT_SIZE = 28;
 
 export default function AppNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Tab.Navigator
         tabBar={(props) => <TabBar {...props}></TabBar>}
         screenOptions={{
