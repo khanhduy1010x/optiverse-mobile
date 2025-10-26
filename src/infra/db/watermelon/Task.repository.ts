@@ -40,6 +40,66 @@ export class TaskRepository implements ITaskRepository {
       })
     )
 
+    // Sort by latest (max) event endTime ascending: soonest deadline first.
+    results.sort((a, b) => {
+      const maxEndA = (a.taskEvents && a.taskEvents.length)
+        ? Math.max(...a.taskEvents.map((ev: any) => typeof ev.endTime === 'number' ? ev.endTime : Number.NEGATIVE_INFINITY))
+        : Number.POSITIVE_INFINITY;
+
+      const maxEndB = (b.taskEvents && b.taskEvents.length)
+        ? Math.max(...b.taskEvents.map((ev: any) => typeof ev.endTime === 'number' ? ev.endTime : Number.NEGATIVE_INFINITY))
+        : Number.POSITIVE_INFINITY;
+
+      return maxEndA - maxEndB;
+    });
+
+    // Reset status to pending for daily repeat tasks that are in today's window and not updated today
+    const now = Date.now();
+    const isSameDay = (aTs: number | undefined, bTs: number) => {
+      if (typeof aTs !== 'number') return false;
+      const a = new Date(aTs);
+      const b = new Date(bTs);
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    };
+
+    const candidates = results.filter((t) => {
+      const evList = Array.isArray(t.taskEvents) ? t.taskEvents : [];
+      if (!evList.length) return false;
+      const latest = evList.reduce((acc: any, cur: any) => {
+        if (!acc) return cur;
+        return cur.updatedAt > acc.updatedAt ? cur : acc;
+      }, null);
+      const inWindow = latest && typeof latest.startTime === 'number' && typeof latest.endTime === 'number'
+        && now >= latest.startTime && now <= latest.endTime;
+      const isDaily = latest && latest.repeatType === EventRepeatType.daily;
+      const updatedToday = isSameDay(t.updatedAt, now);
+      return Boolean(isDaily && inWindow && !updatedToday && t.status !== TaskStatusType.pending);
+    });
+
+    if (candidates.length > 0) {
+      const patches: any[] = [];
+      for (const t of candidates) {
+        try {
+          const rec = await this.col.find(t.id);
+          const patch = rec.prepareUpdate((r: TaskModel) => {
+            r.status = TaskStatusType.pending;
+            r.updatedAt = now;
+          });
+          patches.push(patch);
+          // reflect in memory results immediately
+          t.status = TaskStatusType.pending;
+          t.updatedAt = now;
+        } catch (e) {
+          // ignore errors for individual records
+        }
+      }
+      if (patches.length > 0) {
+        await wmelonDb.write(async () => {
+          await wmelonDb.batch(...patches);
+        });
+      }
+    }
+
     return results;
   }
 
