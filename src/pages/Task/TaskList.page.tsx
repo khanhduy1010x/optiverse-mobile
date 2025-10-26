@@ -30,6 +30,7 @@ export default function TaskList({ navigation, route }: any) {
     filterStatus, setFilterStatus,
     filterStartTime, setFilterStartTime,
     filterEndTime, setFilterEndTime,
+    filterSelectedTags, setFilterSelectedTags,
     refreshing, refresh,
     createSelectedTags, setCreateSelectedTags,
   } = useTaskList({ navigation, route });
@@ -145,6 +146,11 @@ export default function TaskList({ navigation, route }: any) {
                 onCancel={() => setOpenEndPicker(false)}
               />
 
+              {/* Tags */}
+              <View style={{ width: '100%' }}>
+                <TagPicker selected={filterSelectedTags} onChange={setFilterSelectedTags} />
+              </View>
+
               <View style={styles.modalActions}>
                 <TouchableOpacity style={styles.modalActionBtn} onPress={() => setFilterModalVisible(false)}>
                   <Text style={styles.modalActionText}>Apply</Text>
@@ -156,6 +162,7 @@ export default function TaskList({ navigation, route }: any) {
                     setFilterStatus('all');
                     setFilterStartTime(null);
                     setFilterEndTime(null);
+                    setFilterSelectedTags([]);
                     setFilterModalVisible(false);
                   }}
                 >

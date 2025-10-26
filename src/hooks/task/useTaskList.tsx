@@ -28,6 +28,7 @@ export const useTaskList = ({ navigation, route }: any) => {
 	const [filterStartTime, setFilterStartTime] = useState<number | null>(null);
 	const [filterEndTime, setFilterEndTime] = useState<number | null>(null);
 	const [createSelectedTags, setCreateSelectedTags] = useState<string[]>([]);
+	const [filterSelectedTags, setFilterSelectedTags] = useState<string[]>([]);
 
 	const fetchList = async () => {
 		const list = await getList();
@@ -97,6 +98,15 @@ export const useTaskList = ({ navigation, route }: any) => {
 			});
 		}
 
+		if (filterSelectedTags.length > 0) {
+			filtered = filtered.filter(t => {
+				const tagIds = Array.isArray(t.tags)
+					? t.tags.map((tag: any) => (typeof tag === 'string' ? tag : tag.id))
+					: [];
+				return filterSelectedTags.every((tagId: string) => tagIds.includes(tagId));
+			});
+		}
+
 		const now = Date.now();
 		const sections = groupByDateForSectionList(
 			filtered.map((t) => {
@@ -154,11 +164,11 @@ export const useTaskList = ({ navigation, route }: any) => {
 			date: section.title,
 			data: section.data
 		})));
-	}, [searchQuery, filterPriority, filterStatus, filterStartTime, filterEndTime]);
+	}, [searchQuery, filterPriority, filterStatus, filterStartTime, filterEndTime, filterSelectedTags]);
 
 	useEffect(() => {
 		computeSections(items);
-	}, [items, searchQuery, filterPriority, filterStatus, filterStartTime, filterEndTime, computeSections]);
+	}, [items, searchQuery, filterPriority, filterStatus, filterStartTime, filterEndTime, filterSelectedTags, computeSections]);
 
 	// Auto-update status to overdue when latest event endTime is past
 	useEffect(() => {
@@ -265,6 +275,7 @@ export const useTaskList = ({ navigation, route }: any) => {
 		filterStatus, setFilterStatus,
 		filterStartTime, setFilterStartTime,
 		filterEndTime, setFilterEndTime,
+		filterSelectedTags, setFilterSelectedTags,
 		refreshing,
 		refresh,
 		createSelectedTags, setCreateSelectedTags,
