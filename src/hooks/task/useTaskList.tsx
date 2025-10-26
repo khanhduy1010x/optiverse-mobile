@@ -27,6 +27,7 @@ export const useTaskList = ({ navigation, route }: any) => {
 	const [filterStatus, setFilterStatus] = useState<'all' | TaskStatusType>('all');
 	const [filterStartTime, setFilterStartTime] = useState<number | null>(null);
 	const [filterEndTime, setFilterEndTime] = useState<number | null>(null);
+	const [createSelectedTags, setCreateSelectedTags] = useState<string[]>([]);
 
 	const fetchList = async () => {
 		const list = await getList();
@@ -137,7 +138,19 @@ export const useTaskList = ({ navigation, route }: any) => {
 			sections.unshift(todaySection);
 		}
 
-		setDataSectionList(sections.map((section) => ({
+		// Reorder items inside each section by status: overdue -> pending -> completed
+		const reorderByStatus = (arr: Task[]) => {
+			const overdue = arr.filter(d => d.status === TaskStatusType.overdue);
+			const pending = arr.filter(d => d.status === TaskStatusType.pending);
+			const completed = arr.filter(d => d.status === TaskStatusType.completed);
+			return [...overdue, ...pending, ...completed];
+		};
+		const sectionReordered = sections.map((section) => ({
+			title: section.title,
+			data: reorderByStatus(section.data as Task[]),
+		}));
+
+		setDataSectionList(sectionReordered.map((section) => ({
 			date: section.title,
 			data: section.data
 		})));
@@ -223,12 +236,14 @@ export const useTaskList = ({ navigation, route }: any) => {
 			title,
 			description,
 			priority: createPriority,
-			status: TaskStatusType.pending
+			status: TaskStatusType.pending,
+			tags: createSelectedTags,
 		})
 
 		setTitle('');
 		setDescription('');
 		setCreatePriority(TaskPriorityType.medium);
+		setCreateSelectedTags([]);
 		setModalCreateVisible(false);
 	}
 
@@ -252,6 +267,7 @@ export const useTaskList = ({ navigation, route }: any) => {
 		filterEndTime, setFilterEndTime,
 		refreshing,
 		refresh,
+		createSelectedTags, setCreateSelectedTags,
 	}
 }
 

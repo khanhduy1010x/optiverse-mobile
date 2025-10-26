@@ -4,10 +4,14 @@ import { ITaskRepository } from '@/domain/ports/Task.repository.interface';
 import { EventRepeatType, Task, TaskInput, TaskPriorityType, TaskStatusType } from '@/domain/entities/Task.entity';
 import { wmelonDb } from './database';
 import TaskModel, { TaskEventModel } from './models/Task.model';
+import TagModel from './models/Tag.model';
+import TaskTagModel from './models/TaskTag.model';
 
 export class TaskRepository implements ITaskRepository {
   private col = wmelonDb.get<TaskModel>('tasks');
   private eventCol = wmelonDb.get<TaskEventModel>('task_events');
+  private tagCol = wmelonDb.get<TagModel>('tags');
+  private pivotCol = wmelonDb.get<TaskTagModel>('task_tags');
 
   observeAll() {
     return this.col.query(Q.sortBy('updated_at', Q.desc)).observeWithColumns(['updated_at']);
@@ -19,6 +23,13 @@ export class TaskRepository implements ITaskRepository {
     const results = await Promise.all(
       rows.map(async (m) => {
         const events = await m.taskEvents.fetch();
+        // fetch tags via pivot
+        const pivots = await this.pivotCol.query(Q.where('task_id', m.id)).fetch();
+        const tagIds = pivots.map(p => p.tagId);
+        const tags = await Promise.all(tagIds.map(async (tid) => {
+          try { const t = await this.tagCol.find(tid); return { id: t.id, title: t.title, color: (t as any).color, updatedAt: t.updatedAt }; } catch { return null; }
+        }));
+
         return {
           id: m.id,
           title: m.title,
@@ -35,7 +46,8 @@ export class TaskRepository implements ITaskRepository {
             repeatDays: ev.repeatDays,
             taskId: ev.taskId,
             updatedAt: ev.updatedAt
-          }))
+          })),
+          tags: tags.filter(Boolean) as any,
         }
       })
     )
@@ -109,6 +121,10 @@ export class TaskRepository implements ITaskRepository {
       Q.sortBy('updated_at', Q.desc),
       Q.where('task_id', id)
     ).fetch();
+    const pivots = await this.pivotCol.query(Q.where('task_id', id)).fetch();
+    const tags = await Promise.all(pivots.map(async (p) => {
+      try { const t = await this.tagCol.find(p.tagId); return { id: t.id, title: t.title, color: (t as any).color, updatedAt: t.updatedAt }; } catch { return null; }
+    }));
 
     return {
       id: task.id,
@@ -126,7 +142,8 @@ export class TaskRepository implements ITaskRepository {
         repeatDays: ev.repeatDays,
         updatedAt: ev.updatedAt
       })),
-      updatedAt: task.updatedAt
+      updatedAt: task.updatedAt,
+      tags: tags.filter(Boolean) as any,
     }
   }
 
@@ -157,8 +174,22 @@ export class TaskRepository implements ITaskRepository {
       (rec as any)._raw.task_id = taskId;
     })
 
+    const pivotCreates: any[] = [];
+    if (Array.isArray(input.tags) && input.tags.length) {
+      for (const tagId of input.tags) {
+        const pivotId = uuidv4();
+        const pivotRec = this.pivotCol.prepareCreate((rec: TaskTagModel) => {
+          (rec as any)._raw.id = pivotId;
+          (rec as any)._raw.task_id = taskId;
+          (rec as any)._raw.tag_id = tagId;
+          rec.updatedAt = now;
+        });
+        pivotCreates.push(pivotRec);
+      }
+    }
+
     await wmelonDb.write(async () => {
-      await wmelonDb.batch(taskRec, eventRec);
+      await wmelonDb.batch(taskRec, eventRec, ...pivotCreates);
     });
 
     return { taskId, eventId };
@@ -198,16 +229,16 @@ export class TaskRepository implements ITaskRepository {
       let eventRec;
       if (existingEvent) {
         eventRec = existingEvent.prepareUpdate((rec: TaskEventModel) => {
-          if (('startTime' in input) && input.startTime !== undefined) {
+          if (("startTime" in input) && input.startTime !== undefined) {
             rec.startTime = input.startTime;
           }
-          if (('endTime' in input) && input.endTime !== undefined) {
+          if (("endTime" in input) && input.endTime !== undefined) {
             rec.endTime = input.endTime;
           }
-          if (('repeatType' in input) && input.repeatType !== undefined) {
+          if (("repeatType" in input) && input.repeatType !== undefined) {
             rec.repeatType = input.repeatType;
           }
-          if (('repeatDays' in input) && input.repeatDays !== undefined) {
+          if (("repeatDays" in input) && input.repeatDays !== undefined) {
             rec.repeatDaysRaw = JSON.stringify(input.repeatDays);
           }
           rec.updatedAt = now;
@@ -233,6 +264,36 @@ export class TaskRepository implements ITaskRepository {
       patches.push(eventRec);
     }
 
+    // Handle tag assignments replacement when 'tags' present in input
+    if (Array.isArray(input.tags)) {
+      const existingPivots = await this.pivotCol.query(Q.where('task_id', id)).fetch();
+      const existingTagIds = new Set(existingPivots.map(p => p.tagId));
+      const newTagIds = new Set(input.tags);
+
+      const toAdd = [...newTagIds].filter(t => !existingTagIds.has(t));
+      const toRemove = [...existingTagIds].filter(t => !newTagIds.has(t));
+
+      for (const tagId of toAdd) {
+        const pivotId = uuidv4();
+        const pivotRec = this.pivotCol.prepareCreate((rec: TaskTagModel) => {
+          (rec as any)._raw.id = pivotId;
+          (rec as any)._raw.task_id = id;
+          (rec as any)._raw.tag_id = tagId;
+          rec.updatedAt = now;
+        });
+        patches.push(pivotRec);
+      }
+
+      for (const tagId of toRemove) {
+        const pivot = existingPivots.find(p => p.tagId === tagId);
+        if (pivot) {
+          const del = pivot.prepareMarkAsDeleted();
+          const destroy = pivot.prepareDestroyPermanently();
+          patches.push(del, destroy);
+        }
+      }
+    }
+
     await wmelonDb.write(async () => {
       await wmelonDb.batch(...patches);
     })
@@ -240,13 +301,16 @@ export class TaskRepository implements ITaskRepository {
     return { taskId: id, eventId };
   }
 
+  // Add back delete and ensure pivot rows are removed
   async delete(id: string): Promise<void> {
     const task = await this.col.find(id);
     const events = await this.eventCol.query(Q.where('task_id', id)).fetch();
+    const pivots = await this.pivotCol.query(Q.where('task_id', id)).fetch();
 
     await wmelonDb.write(async () => {
       const deletions = [
         ...events.map(ev => ev.prepareDestroyPermanently()),
+        ...pivots.flatMap(p => [p.prepareMarkAsDeleted(), p.prepareDestroyPermanently()]),
         task.prepareDestroyPermanently(),
       ];
       await wmelonDb.batch(...deletions);

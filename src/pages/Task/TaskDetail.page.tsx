@@ -24,6 +24,7 @@ import { useTaskDetail } from "@/hooks/task/useTaskDetail";
 import Icon from "@/components/common/Icon/Icon.component";
 import { TaskStatusType } from "@/domain/entities/Task.entity";
 import { formatDateTime } from "@/utils/task/time.util";
+import TagPicker from '@/components/task/TagPicker.component';
 
 export default function TaskDetail({ navigation, route }: any) {
   const {
@@ -47,6 +48,7 @@ export default function TaskDetail({ navigation, route }: any) {
     setIsEditingTitle,
     editingTitle,
     setEditingTitle,
+    handleUpdateTags,
   } = useTaskDetail({ navigation, route });
 
   const [isStartPickerOpen, setIsStartPickerOpen] = useState(false);
@@ -131,6 +133,15 @@ export default function TaskDetail({ navigation, route }: any) {
               </Text>
             </View>
           </TouchableOpacity>
+
+          {/* Tag Picker for editing tags */}
+          <View style={{ gap: 6 }}>
+            <TagPicker
+              selected={(task.tags || []).map(t => t.id)}
+              onChange={handleUpdateTags}
+              title="Tags"
+            />
+          </View>
           {taskEvent && (
             <View style={{ gap: 14 }}>
               {taskEvent.startTime !== 0 && (

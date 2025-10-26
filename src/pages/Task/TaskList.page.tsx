@@ -8,6 +8,7 @@ import Icon from '@/components/common/Icon/Icon.component';
 import { TaskPriorityType, TaskStatusType } from '@/domain/entities/Task.entity';
 import DatePicker from 'react-native-date-picker';
 import { format } from 'date-fns';
+import TagPicker from '@/components/task/TagPicker.component';
 
 export default function TaskList({ navigation, route }: any) {
 
@@ -30,6 +31,7 @@ export default function TaskList({ navigation, route }: any) {
     filterStartTime, setFilterStartTime,
     filterEndTime, setFilterEndTime,
     refreshing, refresh,
+    createSelectedTags, setCreateSelectedTags,
   } = useTaskList({ navigation, route });
 
   // remove inline date pickers state
@@ -255,14 +257,14 @@ export default function TaskList({ navigation, route }: any) {
               multiline
             />
 
+            {/* Tag Picker */}
+            <View style={{ width: '100%' }}>
+              <TagPicker selected={createSelectedTags} onChange={setCreateSelectedTags} />
+            </View>
+
             <View style={styles.actionRow}>
               <View style={styles.iconGroup}>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  style={styles.iconButton}
-                >
-                  <Icon name={'tag'} size={18} color={COLORS.black300} />
-                </TouchableOpacity>
+                {/* Retain priority toggle */}
                 <TouchableOpacity
                   accessibilityRole="button"
                   style={styles.iconButton}

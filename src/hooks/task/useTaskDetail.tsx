@@ -175,6 +175,18 @@ export const useTaskDetail = ({ navigation, route }: any) => {
     await refresh();
   }
 
+  const handleUpdateTags = async (tagIds: string[]) => {
+    if (!task) return;
+    await update(task.id, {
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      status: task.status,
+      tags: tagIds,
+    });
+    await refresh();
+  }
+
   return {
     handleDeleteSubmit,
     handleUpdateSubmit,
@@ -184,6 +196,7 @@ export const useTaskDetail = ({ navigation, route }: any) => {
     handleUpdateStartTime,
     handleUpdateEndTime,
     handleToggleRepeatType,
+    handleUpdateTags,
     task, setTask,
     taskEvent, setTaskEvent,
     isEditingDescription, setIsEditingDescription,
