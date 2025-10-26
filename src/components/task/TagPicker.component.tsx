@@ -142,6 +142,33 @@ export function TagPicker({ selected, onChange, title = 'Tags' }: TagPickerProps
         setEditTagColor(undefined);
     };
 
+    const handleDeleteTag = async () => {
+        const id = editTagId;
+        if (!id) return;
+        Alert.alert(
+            'Delete Tag',
+            'Deleting this tag will remove all relationships between the tag and related tasks. Are you sure?',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await container.tagRepo.delete(id);
+                            // remove from current draft selection if present
+                            setDraftSelected(prev => prev.filter(tid => tid !== id));
+                            handleCancelEdit();
+                        } catch (error) {
+                            Alert.alert('Error', 'Failed to delete tag');
+                            console.error('Failed to delete tag:', error);
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
     const selectedTags = useMemo(() => tags.filter(t => selectedSet.has(t.id)), [tags, selectedSet]);
 
     return (
@@ -335,6 +362,14 @@ export function TagPicker({ selected, onChange, title = 'Tags' }: TagPickerProps
                             </TouchableOpacity>
 
                             <TouchableOpacity
+                                style={[styles.modalButton, styles.deleteButton]}
+                                onPress={handleDeleteTag}
+                                disabled={isUpdating}
+                            >
+                                <Text style={styles.deleteButtonText}>Delete</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
                                 style={[styles.modalButton, styles.createButton, isUpdating && styles.createButtonDisabled]}
                                 onPress={handleUpdateTag}
                                 disabled={isUpdating}
@@ -458,7 +493,7 @@ const styles = StyleSheet.create({
         fontWeight: '500',
     },
     createButton: {
-        backgroundColor: COLORS.red500,
+        backgroundColor: COLORS.green500,
     },
     createButtonDisabled: {
         backgroundColor: COLORS.black300,
@@ -512,6 +547,14 @@ const styles = StyleSheet.create({
     selectedColorText: {
         fontSize: 12,
         color: COLORS.black500,
+    },
+    deleteButton: {
+        backgroundColor: COLORS.red500,
+    },
+    deleteButtonText: {
+        color: COLORS.white900,
+        fontSize: 16,
+        fontWeight: '600',
     },
 });
 
