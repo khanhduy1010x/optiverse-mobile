@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -53,6 +53,14 @@ export default function TaskDetail({ navigation, route }: any) {
 
   const [isStartPickerOpen, setIsStartPickerOpen] = useState(false);
   const [isEndPickerOpen, setIsEndPickerOpen] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+
+  // Initialize selectedTags when task changes
+  useEffect(() => {
+    if (task?.tags) {
+      setSelectedTags(task.tags.map(t => t.id));
+    }
+  }, [task?.tags]);
 
 
   return (
@@ -137,8 +145,11 @@ export default function TaskDetail({ navigation, route }: any) {
           {/* Tag Picker for editing tags */}
           <View style={{ gap: 6 }}>
             <TagPicker
-              selected={(task.tags || []).map(t => t.id)}
-              onChange={handleUpdateTags}
+              selected={selectedTags}
+              onChange={(newSelectedTags) => {
+                setSelectedTags(newSelectedTags);
+                handleUpdateTags(newSelectedTags);
+              }}
               title="Tags"
             />
           </View>
