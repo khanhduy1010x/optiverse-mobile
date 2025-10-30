@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, SectionList, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, SectionList, TouchableOpacity, Alert, Modal, Pressable } from 'react-native';
 import { Header } from '@/components/common/Header/Header.component';
 import COLORS from '@/constants/colors.constant';
 import { useFocusEffect } from '@react-navigation/native';
@@ -25,14 +25,16 @@ const formatShortDateTime = (timestamp: number) => {
 
 export default function FocusList({ navigation }: any) {
   const { items, getList, remove, updateTags } = useFocusRepo();
-  const [filterTagIds, setFilterTagIds] = React.useState<string[]>([]);
+  const [filterSelectedTags, setFilterSelectedTags] = React.useState<string[]>([]);
+  const [filterModalVisible, setFilterModalVisible] = React.useState(false);
+  const [refreshing, setRefreshing] = React.useState(false);
 
   const sections = useMemo(() => {
-    const filtered = (filterTagIds.length > 0)
-      ? items.filter(it => (it.tags ?? []).some(t => filterTagIds.includes(t.id)))
+    const filtered = (filterSelectedTags.length > 0)
+      ? items.filter(it => (it.tags ?? []).some(t => filterSelectedTags.includes(t.id)))
       : items;
     return groupByDateForSectionList(filtered, 'updatedAt');
-  }, [items, filterTagIds]);
+  }, [items, filterSelectedTags]);
 
   const refresh = useCallback(async () => {
     await getList();
@@ -40,8 +42,10 @@ export default function FocusList({ navigation }: any) {
 
   useFocusEffect(
     useCallback(() => {
-      refresh();
-    }, [items])
+      // Refresh once when screen gains focus; avoid depending on `items`
+      // to prevent re-trigger loops when list updates
+      getList();
+    }, [getList])
   );
 
   const confirmDelete = useCallback((item: FocusSession) => {
@@ -97,13 +101,50 @@ export default function FocusList({ navigation }: any) {
   return (
     <View style={styles.container}>
       <Header title={'Focus History'} hasBack={true}></Header>
-      <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
-        <TagPicker
-          title={'Filter Tags'}
-          selected={filterTagIds}
-          onChange={(ids) => setFilterTagIds(ids)}
-        />
+      {/* Filters launcher */}
+      <View style={styles.searchContainer}>
+        <View style={styles.searchRow}>
+          <TouchableOpacity style={styles.filterOpenChip} onPress={() => setFilterModalVisible(true)}>
+            <Text style={styles.filterOpenChipText}>Filters</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* Filters Modal */}
+      {filterModalVisible && (
+        <Modal
+          animationType="fade"
+          transparent={true}
+          visible={filterModalVisible}
+          onRequestClose={() => setFilterModalVisible(false)}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setFilterModalVisible(false)}>
+            <Pressable style={styles.modalCard} onPress={() => {}}>
+              <Text style={styles.modalTitle}>Filters</Text>
+
+              {/* Tags */}
+              <View style={{ width: '100%' }}>
+                <TagPicker title={'Tags'} selected={filterSelectedTags} onChange={setFilterSelectedTags} />
+              </View>
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity style={styles.modalActionBtn} onPress={() => setFilterModalVisible(false)}>
+                  <Text style={styles.modalActionText}>Apply</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalActionBtn, styles.modalActionSecondary]}
+                  onPress={() => {
+                    setFilterSelectedTags([]);
+                    setFilterModalVisible(false);
+                  }}
+                >
+                  <Text style={styles.modalActionText}>Reset</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
       <SectionList
         sections={sections as any}
         renderItem={renderItem}
@@ -114,6 +155,8 @@ export default function FocusList({ navigation }: any) {
         )}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+        refreshing={refreshing}
+        onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }}
       />
     </View>
   );
@@ -123,6 +166,29 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.white900,
+  },
+  searchContainer: {
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    gap: 8,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  filterOpenChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 16,
+    backgroundColor: COLORS.white900,
+  },
+  filterOpenChipText: {
+    color: COLORS.black700,
+    fontSize: 14,
+    fontWeight: '600',
   },
   card: {
     marginHorizontal: 8,
@@ -158,4 +224,31 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.black400,
   },
+  // Modal (Filters)
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    justifyContent: 'flex-end'
+  },
+  modalCard: {
+    backgroundColor: COLORS.white900,
+    padding: 16,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    gap: 8,
+  },
+  modalTitle: { fontSize: 18, fontWeight: '700' },
+  modalSectionTitle: { fontSize: 14, fontWeight: '600' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  modalActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  modalActionBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: COLORS.red500,
+    marginRight: 8,
+    alignItems: 'center'
+  },
+  modalActionSecondary: { backgroundColor: '#5856d6' },
+  modalActionText: { color: COLORS.white900, fontWeight: '600' },
 });
