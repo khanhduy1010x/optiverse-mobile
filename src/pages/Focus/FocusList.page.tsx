@@ -8,6 +8,7 @@ import { FocusSession } from '@/domain/entities/Focus.entity';
 import { groupByDateForSectionList } from '@/utils/task/time.util';
 import Icon from '@/components/common/Icon/Icon.component';
 import { format } from 'date-fns';
+import TagPicker from '@/components/task/TagPicker.component';
 
 const formatDuration = (ms?: number) => {
   const value = Math.max(0, Math.floor((ms ?? 0) / 1000));
@@ -23,11 +24,15 @@ const formatShortDateTime = (timestamp: number) => {
 };
 
 export default function FocusList({ navigation }: any) {
-  const { items, getList, remove } = useFocusRepo();
+  const { items, getList, remove, updateTags } = useFocusRepo();
+  const [filterTagIds, setFilterTagIds] = React.useState<string[]>([]);
 
   const sections = useMemo(() => {
-    return groupByDateForSectionList(items, 'updatedAt');
-  }, [items]);
+    const filtered = (filterTagIds.length > 0)
+      ? items.filter(it => (it.tags ?? []).some(t => filterTagIds.includes(t.id)))
+      : items;
+    return groupByDateForSectionList(filtered, 'updatedAt');
+  }, [items, filterTagIds]);
 
   const refresh = useCallback(async () => {
     await getList();
@@ -72,6 +77,16 @@ export default function FocusList({ navigation }: any) {
                 <Text style={styles.cardMeta}><Text style={{ fontWeight: '700' }}>Ended: </Text>{formatShortDateTime(item.endTime)}</Text>
               )}
               {item.autoStart && <Text style={styles.cardMeta}>Auto-start</Text>}
+              <View style={{ marginTop: 8 }}>
+                <TagPicker
+                  title={'Tags'}
+                  selected={(item.tags ?? []).map(t => t.id)}
+                  onChange={async (ids) => {
+                    await updateTags(item.id, ids);
+                    await refresh();
+                  }}
+                />
+              </View>
             </View>
           </View>
         </View>
@@ -82,6 +97,13 @@ export default function FocusList({ navigation }: any) {
   return (
     <View style={styles.container}>
       <Header title={'Focus History'} hasBack={true}></Header>
+      <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
+        <TagPicker
+          title={'Filter Tags'}
+          selected={filterTagIds}
+          onChange={(ids) => setFilterTagIds(ids)}
+        />
+      </View>
       <SectionList
         sections={sections as any}
         renderItem={renderItem}

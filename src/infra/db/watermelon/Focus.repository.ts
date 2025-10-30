@@ -1,11 +1,16 @@
 import { Q } from '@nozbe/watermelondb';
 import { wmelonDb } from './database';
+import { v4 as uuidv4 } from 'uuid';
 import FocusSessionModel from './models/Focus.model';
+import TagModel from './models/Tag.model';
+import FocusTagModel from './models/FocusTag.model';
 import { IFocusRepository } from '@/domain/ports/Focus.repository.interface';
 import { FocusSession, FocusSessionFinishInput, FocusSessionStartInput, FocusSessionStatus } from '@/domain/entities/Focus.entity';
 
 export class FocusRepository implements IFocusRepository {
   private col = wmelonDb.get<FocusSessionModel>('focus_sessions');
+  private tagCol = wmelonDb.get<TagModel>('tags');
+  private pivotCol = wmelonDb.get<FocusTagModel>('focus_tags');
 
   observeAll() {
     // Only observe sessions with status 'completed', sorted by updated_at
@@ -25,17 +30,57 @@ export class FocusRepository implements IFocusRepository {
         Q.sortBy('updated_at', Q.desc)
       )
       .fetch();
-    return rows.map((m) => ({
-      id: m.id,
-      mode: m.mode,
-      startTime: m.startTime,
-      endTime: m.endTime,
-      elapsedMs: m.elapsedMs,
-      targetMs: m.targetMs,
-      autoStart: m.autoStart,
-      status: m.status as FocusSessionStatus,
-      updatedAt: m.updatedAt,
+    const tagCol = this.tagCol;
+    const pivotCol = this.pivotCol;
+
+    const results = await Promise.all(
+      rows.map(async (m) => {
+        let tags: any[] = [];
+        try {
+          const pivots = await pivotCol.query(Q.where('focus_id', m.id)).fetch();
+          const tagIds = pivots.map(p => p.tagId);
+          tags = await Promise.all(tagIds.map(async (tid) => {
+            try {
+              const t = await tagCol.find(tid);
+              return { id: t.id, title: t.title, color: (t as any).color, updatedAt: t.updatedAt };
+            } catch {
+              return null;
+            }
+          }));
+        } catch {
+          tags = [];
+        }
+
+        return {
+          id: m.id,
+          mode: m.mode,
+          startTime: m.startTime,
+          endTime: m.endTime,
+          elapsedMs: m.elapsedMs,
+          targetMs: m.targetMs,
+          autoStart: m.autoStart,
+          status: m.status as FocusSessionStatus,
+          updatedAt: m.updatedAt,
+          tags: tags.filter(Boolean) as any,
+        } as FocusSession;
+      })
+    );
+
+    return results;
+  }
+
+  async getTags(id: string): Promise<{ id: string; title: string; color?: string; updatedAt: number }[]> {
+    const pivots = await this.pivotCol.query(Q.where('focus_id', id)).fetch();
+    const tagIds = pivots.map(p => p.tagId);
+    const tags = await Promise.all(tagIds.map(async (tid) => {
+      try {
+        const t = await this.tagCol.find(tid);
+        return { id: t.id, title: t.title, color: (t as any).color, updatedAt: t.updatedAt };
+      } catch {
+        return null;
+      }
     }));
+    return tags.filter(Boolean) as any;
   }
 
   async start(input: FocusSessionStartInput): Promise<{ sessionId: string }> {
@@ -70,9 +115,50 @@ export class FocusRepository implements IFocusRepository {
   }
 
   async delete(id: string): Promise<void> {
+    const pivots = await this.pivotCol.query(Q.where('focus_id', id)).fetch();
     await wmelonDb.write(async () => {
       const session = await this.col.find(id);
-      await session.destroyPermanently();
+      const deletions = [
+        ...pivots.flatMap(p => [p.prepareMarkAsDeleted(), p.prepareDestroyPermanently()]),
+        session.prepareDestroyPermanently(),
+      ];
+      await wmelonDb.batch(...deletions);
     });
+  }
+
+  async updateTags(id: string, tagIds: string[]): Promise<void> {
+    const now = Date.now();
+    const existingPivots = await this.pivotCol.query(Q.where('focus_id', id)).fetch();
+    const existingTagIds = new Set(existingPivots.map(p => p.tagId));
+    const newTagIds = new Set(tagIds);
+
+    const toAdd = [...newTagIds].filter(t => !existingTagIds.has(t));
+    const toRemove = [...existingTagIds].filter(t => !newTagIds.has(t));
+
+    const patches: any[] = [];
+
+    for (const tagId of toAdd) {
+      const pivotId = uuidv4();
+      const pivotRec = this.pivotCol.prepareCreate((rec: FocusTagModel) => {
+        (rec as any)._raw.id = pivotId;
+        (rec as any)._raw.focus_id = id;
+        (rec as any)._raw.tag_id = tagId;
+        rec.updatedAt = now;
+      });
+      patches.push(pivotRec);
+    }
+
+    for (const tagId of toRemove) {
+      const pivot = existingPivots.find(p => p.tagId === tagId);
+      if (pivot) {
+        patches.push(pivot.prepareMarkAsDeleted(), pivot.prepareDestroyPermanently());
+      }
+    }
+
+    if (patches.length > 0) {
+      await wmelonDb.write(async () => {
+        await wmelonDb.batch(...patches);
+      });
+    }
   }
 }

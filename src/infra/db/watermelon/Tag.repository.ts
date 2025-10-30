@@ -3,12 +3,16 @@ import { v4 as uuidv4 } from 'uuid';
 import { wmelonDb } from './database';
 import TagModel from './models/Tag.model';
 import TaskTagModel from './models/TaskTag.model';
+import DeckTagModel from './models/DeckTag.model';
+import FocusTagModel from './models/FocusTag.model';
 import { ITagRepository } from '@/domain/ports/Tag.repository.interface';
 import { Tag, TagInput } from '@/domain/entities/Tag.entity';
 
 export class TagRepository implements ITagRepository {
   private col = wmelonDb.get<TagModel>('tags');
   private pivotCol = wmelonDb.get<TaskTagModel>('task_tags');
+  private deckPivotCol = wmelonDb.get<DeckTagModel>('deck_tags');
+  private focusPivotCol = wmelonDb.get<FocusTagModel>('focus_tags');
 
   observeAll() {
     return this.col.query(Q.sortBy('updated_at', Q.desc)).observeWithColumns(['updated_at']);
@@ -75,14 +79,22 @@ export class TagRepository implements ITagRepository {
 
   async delete(id: string): Promise<void> {
     const tag = await this.col.find(id);
-    const pivots = await this.pivotCol.query(Q.where('tag_id', id)).fetch();
+    const taskPivots = await this.pivotCol.query(Q.where('tag_id', id)).fetch();
+    const deckPivots = await this.deckPivotCol.query(Q.where('tag_id', id)).fetch();
+    const focusPivots = await this.focusPivotCol.query(Q.where('tag_id', id)).fetch();
 
     const getStatus = (m: any) => (m?._raw?._status ?? 'synced') as string;
 
     await wmelonDb.write(async () => {
       const deletions: any[] = [];
 
-      for (const p of pivots) {
+      const allPivots = [
+        ...taskPivots,
+        ...deckPivots,
+        ...focusPivots,
+      ];
+
+      for (const p of allPivots) {
         const s = getStatus(p as any);
         if (s === 'created') {
           deletions.push(p.prepareDestroyPermanently());

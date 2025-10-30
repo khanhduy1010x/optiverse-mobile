@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert, Animated, Easing, ScrollView } from 'react-native';
 import COLORS from '@/constants/colors.constant';
 import Icon from '@/components/common/Icon/Icon.component';
 import { Accelerometer } from 'expo-sensors';
@@ -9,6 +9,8 @@ import { useNavigation } from '@react-navigation/native';
 import { useAppDispatch, useAppSelector } from '@/redux/hook';
 import { setBaseCountdownMs, setMode } from '@/redux/slices/focusTimer.slice';
 import { focusTimerEngine } from '@/services/focusTimerEngine';
+import TagPicker from '@/components/task/TagPicker.component';
+import { container } from '@/depend_inject/container';
 
 type FocusMode = 'countUp' | 'countDown';
 
@@ -22,6 +24,8 @@ export default function Focus() {
   const [countdownHoursInput, setCountdownHoursInput] = useState('0');
   const [countdownMinutesInput, setCountdownMinutesInput] = useState('25');
   const [countdownSecondsInput, setCountdownSecondsInput] = useState('0');
+  const [currentTagIds, setCurrentTagIds] = useState<string[]>([]);
+  const hasSyncedForSessionRef = useRef<string | null>(null);
 
   // Concentric rings animation
   const ring1 = useRef(new Animated.Value(0)).current;
@@ -106,6 +110,34 @@ export default function Focus() {
     setCountdownModalOpen(true);
   };
 
+  // Sync preselected tags once the session persists, otherwise load existing tags
+  useEffect(() => {
+    const syncOrLoad = async () => {
+      try {
+        if (timer.hasPersistedStart && timer.currentSessionId) {
+          // Ensure we only run once per session id
+          if (hasSyncedForSessionRef.current !== timer.currentSessionId) {
+            if (currentTagIds.length > 0) {
+              // Persist the preselected tags to this new session
+              await container.focusRepo.updateTags(timer.currentSessionId, currentTagIds);
+            } else {
+              // No local preselection; load whatever the repo has
+              const tags = await container.focusRepo.getTags(timer.currentSessionId);
+              setCurrentTagIds(tags.map(t => t.id));
+            }
+            hasSyncedForSessionRef.current = timer.currentSessionId;
+          }
+        } else {
+          // Reset sync marker when not persisted or no session
+          hasSyncedForSessionRef.current = null;
+        }
+      } catch {
+        // On any failure, do not clear local selection
+      }
+    };
+    syncOrLoad();
+  }, [timer.hasPersistedStart, timer.currentSessionId]);
+
   const applyCountdownSettings = () => {
     const rawHours = Math.max(0, parseInt(countdownHoursInput || '0', 10));
     const rawMinutes = Math.max(0, parseInt(countdownMinutesInput || '0', 10));
@@ -164,7 +196,7 @@ export default function Focus() {
           { label: 'History', onPress: () => navigation.navigate('FocusList') },
         ]
       }}></Header>
-      <View style={styles.contentContainer}>
+      <ScrollView contentContainerStyle={styles.contentContainer}>
 
         <View style={styles.circleContainer}>
           {/* Pulsing concentric rings */}
@@ -195,6 +227,27 @@ export default function Focus() {
           )}
         </TouchableOpacity>
 
+        {/* Tags editor for the current session */}
+        <View style={{ width: '100%' }}>
+          <TagPicker
+            title={'Tags'}
+            selected={currentTagIds}
+            onChange={async (ids) => {
+              // Always update local state so UI reflects selection immediately
+              setCurrentTagIds(ids);
+              // Persist only when the session has an id and has persisted
+              if (!timer.currentSessionId || !timer.hasPersistedStart) {
+                return;
+              }
+              try {
+                await container.focusRepo.updateTags(timer.currentSessionId!, ids);
+              } catch (e) {
+                Alert.alert('Error', 'Failed to update tags');
+              }
+            }}
+          />
+        </View>
+
         <View style={styles.controlsRow}>
           <TouchableOpacity
             style={[styles.smallButton, timer.mode === 'countUp' && styles.activeSmallButton]}
@@ -218,6 +271,8 @@ export default function Focus() {
             <Icon name={'hourglass'} size={18} color={timer.mode === 'countDown' ? COLORS.white900 : COLORS.black700} />
           </TouchableOpacity>
         </View>
+
+        
 
         {isCountdownModalOpen && (
           <Modal transparent animationType="fade" visible={isCountdownModalOpen} onRequestClose={() => setCountdownModalOpen(false)}>
@@ -269,7 +324,7 @@ export default function Focus() {
             </Pressable>
           </Modal>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -280,12 +335,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white900,
   },
   contentContainer: {
-    flex: 1,
     backgroundColor: COLORS.white900,
-    padding: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 24,
+    justifyContent: 'flex-start',
+    gap: 20,
   },
   circleContainer: {
     width: 240,
