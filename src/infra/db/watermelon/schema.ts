@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from "@nozbe/watermelondb";
 
 export const schema = appSchema({
-  version: 9,
+  version: 10,
   tables: [
     tableSchema({
       name: "tasks",
@@ -116,6 +116,14 @@ export const schema = appSchema({
       name: "task_tags",
       columns: [
         { name: "task_id", type: "string", isIndexed: true },
+        { name: "tag_id", type: "string", isIndexed: true },
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
+    }),
+    tableSchema({
+      name: "deck_tags",
+      columns: [
+        { name: "deck_id", type: "string", isIndexed: true },
         { name: "tag_id", type: "string", isIndexed: true },
         { name: "updated_at", type: "number", isIndexed: true },
       ],

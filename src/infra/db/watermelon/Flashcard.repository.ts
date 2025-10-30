@@ -6,11 +6,22 @@ import { IFlashcardRepository } from '@/domain/ports/Flashcard.repository.interf
 import { FlashcardDeckModel, FlashcardModel, ReviewModel } from './models/Flashcard.model';
 import { initCard, reviewCard } from '@/utils/flashcard/spacedRepetition.algorithm';
 import { formatElapsedTime } from '@/utils/flashcard/time.util';
+import TagModel from './models/Tag.model';
+import DeckTagModel from './models/DeckTag.model';
 
 export class FlashcardRepository implements IFlashcardRepository {
   private deckCol = wmelonDb.get<FlashcardDeckModel>('flashcard_decks');
   private flashcardCol = wmelonDb.get<FlashcardModel>('flashcards');
   private reviewCol = wmelonDb.get<ReviewModel>('reviews');
+  private tagCol = wmelonDb.get<TagModel>('tags');
+  private pivotCol = wmelonDb.get<DeckTagModel>('deck_tags');
+
+  private computeCountsFromFlashcards(flashcards: FlashcardModel[]) {
+    const newCount = flashcards.filter(fc => (fc.reviewCount || 0) < 5).length;
+    const learningCount = flashcards.filter(fc => (fc.reviewCount || 0) >= 5 && (fc.reviewCount || 0) < 15).length;
+    const reviewingCount = flashcards.filter(fc => (fc.reviewCount || 0) >= 15).length;
+    return { newCount, learningCount, reviewingCount };
+  }
 
   observeDeckList() {
     return this.deckCol.query(Q.sortBy('updated_at', Q.desc)).observeWithColumns(['updated_at']);
@@ -25,12 +36,25 @@ export class FlashcardRepository implements IFlashcardRepository {
 
     const results = await Promise.all(
       rows.map(async (m) => {
+        // Compute aggregated counts for this deck
+        const flashcards = await this.flashcardCol.query(Q.where('deck_id', m.id)).fetch();
+        const { newCount, learningCount, reviewingCount } = this.computeCountsFromFlashcards(flashcards);
+        // Fetch tags via deck_tags pivot
+        const pivots = await this.pivotCol.query(Q.where('deck_id', m.id)).fetch();
+        const tagIds = pivots.map(p => p.tagId);
+        const tags = await Promise.all(tagIds.map(async (tid) => {
+          try { const t = await this.tagCol.find(tid); return { id: t.id, title: t.title, color: (t as any).color, updatedAt: t.updatedAt }; } catch { return null; }
+        }));
         return {
           id: m.id,
           title: m.title,
           description: m.description,
           nextReview: m.nextReview,
           updatedAt: m.updatedAt,
+          newCount,
+          learningCount,
+          reviewingCount,
+          tags: tags.filter(Boolean) as any,
           flashcards: []
         }
       })
@@ -41,6 +65,13 @@ export class FlashcardRepository implements IFlashcardRepository {
 
   async getDeck(id: string): Promise<FlashcardDeck> {
     const item = await this.deckCol.find(id);
+    const flashcards = await this.flashcardCol.query(Q.where('deck_id', id)).fetch();
+    const { newCount, learningCount, reviewingCount } = this.computeCountsFromFlashcards(flashcards);
+    // Fetch tags via deck_tags pivot
+    const pivots = await this.pivotCol.query(Q.where('deck_id', id)).fetch();
+    const tags = await Promise.all(pivots.map(async (p) => {
+      try { const t = await this.tagCol.find(p.tagId); return { id: t.id, title: t.title, color: (t as any).color, updatedAt: t.updatedAt }; } catch { return null; }
+    }));
 
     return {
       id: item.id,
@@ -48,6 +79,10 @@ export class FlashcardRepository implements IFlashcardRepository {
       description: item.description,
       nextReview: item.nextReview,
       updatedAt: item.updatedAt,
+      newCount,
+      learningCount,
+      reviewingCount,
+      tags: tags.filter(Boolean) as any,
       flashcards: []
     }
   }
@@ -65,8 +100,22 @@ export class FlashcardRepository implements IFlashcardRepository {
         rec.updatedAt = now;
       })
 
+      const pivotCreates: any[] = [];
+      if (Array.isArray(input.tags) && input.tags.length) {
+        for (const tagId of input.tags) {
+          const pivotId = uuidv4();
+          const pivotRec = this.pivotCol.prepareCreate((rec: DeckTagModel) => {
+            (rec as any)._raw.id = pivotId;
+            (rec as any)._raw.deck_id = deckId;
+            (rec as any)._raw.tag_id = tagId;
+            rec.updatedAt = now;
+          });
+          pivotCreates.push(pivotRec);
+        }
+      }
+
       await wmelonDb.write(async () => {
-        await wmelonDb.batch(deckRec);
+        await wmelonDb.batch(deckRec, ...pivotCreates);
       });
     } catch (e) {
       console.log(e)
@@ -86,9 +135,40 @@ export class FlashcardRepository implements IFlashcardRepository {
       rec.updatedAt = now;
     })
 
+    const patches: any[] = [itemPatch];
+
+    // Replace tag assignments when 'tags' present in input
+    if (Array.isArray(input.tags)) {
+      const existingPivots = await this.pivotCol.query(Q.where('deck_id', id)).fetch();
+      const existingTagIds = new Set(existingPivots.map(p => p.tagId));
+      const newTagIds = new Set(input.tags);
+
+      const toAdd = [...newTagIds].filter(t => !existingTagIds.has(t));
+      const toRemove = [...existingTagIds].filter(t => !newTagIds.has(t));
+
+      for (const tagId of toAdd) {
+        const pivotId = uuidv4();
+        const pivotRec = this.pivotCol.prepareCreate((rec: DeckTagModel) => {
+          (rec as any)._raw.id = pivotId;
+          (rec as any)._raw.deck_id = id;
+          (rec as any)._raw.tag_id = tagId;
+          rec.updatedAt = now;
+        });
+        patches.push(pivotRec);
+      }
+
+      for (const tagId of toRemove) {
+        const pivot = existingPivots.find(p => p.tagId === tagId);
+        if (pivot) {
+          const del = pivot.prepareMarkAsDeleted();
+          const destroy = pivot.prepareDestroyPermanently();
+          patches.push(del, destroy);
+        }
+      }
+    }
 
     await wmelonDb.write(async () => {
-      await wmelonDb.batch(itemPatch);
+      await wmelonDb.batch(...patches);
     })
 
     return { deckId: id };
@@ -101,11 +181,13 @@ export class FlashcardRepository implements IFlashcardRepository {
     const subItems = await this.flashcardCol.query(Q.where('deck_id', id)).fetch();
 
     const subsubItems = await this.reviewCol.query(Q.where('flashcard_id', Q.oneOf(subItems.map(i => i.id)))).fetch();
+    const pivots = await this.pivotCol.query(Q.where('deck_id', id)).fetch();
 
     await wmelonDb.write(async () => {
       const deletions = [
         ...subsubItems.map(i => i.prepareDestroyPermanently()),
         ...subItems.map(i => i.prepareDestroyPermanently()),
+        ...pivots.flatMap(p => [p.prepareMarkAsDeleted(), p.prepareDestroyPermanently()]),
         item.prepareDestroyPermanently(),
       ];
       await wmelonDb.batch(...deletions);

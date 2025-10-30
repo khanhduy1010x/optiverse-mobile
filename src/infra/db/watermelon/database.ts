@@ -8,6 +8,7 @@ import { FlashcardDeckModel, FlashcardModel, ReviewModel } from './models/Flashc
 import FocusSessionModel from './models/Focus.model';
 import TagModel from './models/Tag.model';
 import TaskTagModel from './models/TaskTag.model';
+import DeckTagModel from './models/DeckTag.model';
 
 const adapter = new SQLiteAdapter({ schema, jsi: true });
-export const wmelonDb = new Database({ adapter, modelClasses: [TaskModel, TaskEventModel, FlashcardDeckModel, FlashcardModel, ReviewModel, FolderModel, NoteModel, FocusSessionModel, TagModel, TaskTagModel] });
+export const wmelonDb = new Database({ adapter, modelClasses: [TaskModel, TaskEventModel, FlashcardDeckModel, FlashcardModel, ReviewModel, FolderModel, NoteModel, FocusSessionModel, TagModel, TaskTagModel, DeckTagModel] });

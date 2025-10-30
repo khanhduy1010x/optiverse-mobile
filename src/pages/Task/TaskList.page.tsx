@@ -451,6 +451,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: 10,
     alignItems: 'center',
+    gap: 14,
   },
   createCard: {
     alignItems: 'flex-start',
