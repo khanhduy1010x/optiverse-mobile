@@ -28,8 +28,9 @@ export const useFlashcardList = ({ navigation, route }: any) => {
 
   const categoryFlashcards = () => {
     const currentTime = Date.now();
-    const dueFlashcards = items.filter(fc => fc.nextReview <= currentTime);
-    const learnedFlashcards = items.filter(fc => fc.nextReview > currentTime);
+    // Treat missing or zero nextReview as due (unscheduled/new cards)
+    const dueFlashcards = items.filter(fc => (fc.nextReview ?? 0) <= currentTime);
+    const learnedFlashcards = items.filter(fc => (fc.nextReview ?? 0) > currentTime);
     setDueFlashcards(dueFlashcards);
     setLearnedFlashcards(learnedFlashcards);
   }
