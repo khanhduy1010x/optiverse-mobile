@@ -19,6 +19,7 @@ export default function Focus() {
   const timer = useAppSelector((s) => s.focusTimer);
 
   const [isCountdownModalOpen, setCountdownModalOpen] = useState(false);
+  const [countdownHoursInput, setCountdownHoursInput] = useState('0');
   const [countdownMinutesInput, setCountdownMinutesInput] = useState('25');
   const [countdownSecondsInput, setCountdownSecondsInput] = useState('0');
 
@@ -96,20 +97,34 @@ export default function Focus() {
   const handleOpenCountdownModal = () => {
     // Prefill inputs from current baseCountdownMs
     const totalSeconds = Math.max(0, Math.floor(timer.baseCountdownMs / 1000));
-    const minutes = Math.floor(totalSeconds / 60);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
+    setCountdownHoursInput(String(hours));
     setCountdownMinutesInput(String(minutes));
     setCountdownSecondsInput(String(seconds));
     setCountdownModalOpen(true);
   };
 
   const applyCountdownSettings = () => {
-    const minutes = Math.max(0, parseInt(countdownMinutesInput || '0', 10));
-    const secondsRaw = Math.max(0, parseInt(countdownSecondsInput || '0', 10));
-    const seconds = Math.min(59, secondsRaw);
-    const totalMs = (minutes * 60 + seconds) * 1000;
-    if (totalMs <= 0) {
-      Alert.alert('Invalid duration', 'Please set a duration greater than 0.');
+    const rawHours = Math.max(0, parseInt(countdownHoursInput || '0', 10));
+    const rawMinutes = Math.max(0, parseInt(countdownMinutesInput || '0', 10));
+    const rawSeconds = Math.max(0, parseInt(countdownSecondsInput || '0', 10));
+
+    // Normalize seconds into minutes and minutes into hours
+    const extraMinutesFromSeconds = Math.floor(rawSeconds / 60);
+    const normalizedSeconds = rawSeconds % 60;
+
+    let normalizedMinutes = rawMinutes + extraMinutesFromSeconds;
+    const extraHoursFromMinutes = Math.floor(normalizedMinutes / 60);
+    normalizedMinutes = normalizedMinutes % 60;
+
+    const normalizedHours = rawHours + extraHoursFromMinutes;
+
+    const totalMs = ((normalizedHours * 3600) + (normalizedMinutes * 60) + normalizedSeconds) * 1000;
+    const MIN_MS = 5 * 60 * 1000; // minimum 5 minutes
+    if (totalMs < MIN_MS) {
+      Alert.alert('Invalid duration', 'Please set at least 5 minutes.');
       return;
     }
     dispatch(setBaseCountdownMs(totalMs));
@@ -162,7 +177,23 @@ export default function Focus() {
           </View>
         </View>
 
-        <Text style={styles.timerText}>{formattedTime}</Text>
+        <TouchableOpacity
+          style={styles.timerRow}
+          onPress={() => {
+            if (timer.mode === 'countDown') {
+              handleOpenCountdownModal();
+            }
+          }}
+          accessibilityLabel="Edit countdown"
+          activeOpacity={0.7}
+        >
+          <Text style={styles.timerText}>{formattedTime}</Text>
+          {timer.mode === 'countDown' && !timer.isRunning && (
+            <View style={{ marginLeft: 8 }}>
+              <Icon name={'openInNew'} size={18} color={COLORS.black300} />
+            </View>
+          )}
+        </TouchableOpacity>
 
         <View style={styles.controlsRow}>
           <TouchableOpacity
@@ -194,6 +225,16 @@ export default function Focus() {
               <Pressable style={styles.modalCard} onPress={() => { }}>
                 <Text style={styles.modalTitle}>Set countdown</Text>
                 <View style={styles.modalInputsRow}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.inputLabel}>Hours</Text>
+                    <TextInput
+                      style={styles.inputField}
+                      value={countdownHoursInput}
+                      onChangeText={(t) => setCountdownHoursInput(t.replace(/[^0-9]/g, ''))}
+                      keyboardType="numeric"
+                      placeholder="0"
+                    />
+                  </View>
                   <View style={styles.inputGroup}>
                     <Text style={styles.inputLabel}>Minutes</Text>
                     <TextInput
@@ -277,6 +318,10 @@ const styles = StyleSheet.create({
     fontSize: 40,
     fontWeight: '700',
     color: COLORS.black700,
+  },
+  timerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   controlsRow: {
     width: '100%',
