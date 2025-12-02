@@ -22,6 +22,7 @@ export default function FlashcardList({ navigation, route }: any) {
     learnedFlashcards,
     deck,
     handleDeleteSubmit,
+    handleOpenUpdateFlashcard,
     pickFile
   } = useFlashcardList({ navigation, route });
 
@@ -231,6 +232,13 @@ export default function FlashcardList({ navigation, route }: any) {
 
             <TouchableOpacity onPress={() => {
               setModalTooltipVisible(false);
+              handleOpenUpdateFlashcard(selectedFlashcard!);
+            }} style={styles.actionButton}>
+              <Text style={styles.buttonText}>Update</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => {
+              setModalTooltipVisible(false);
               setModalDeleteVisible(true)
             }} style={styles.actionButton}>
               <Text style={styles.buttonText}>Delete</Text>
@@ -243,6 +251,9 @@ export default function FlashcardList({ navigation, route }: any) {
           </View>
         </View>
       </Modal>}
+
+      {/* Modal Update  */}
+      {/* Removed - Update feature moved to UpdateFlashcard.page.tsx */}
 
       {/* Modal Delete  */}
       {modalDeleteVisible && <Modal
