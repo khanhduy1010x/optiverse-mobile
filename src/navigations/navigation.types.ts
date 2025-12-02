@@ -11,6 +11,7 @@ export type FlashcardStackParamList = {
     "Deck List": undefined;
     "Flashcard List": undefined;
     "Add Flashcard": undefined;
+    "Update Flashcard": undefined;
     "Edit Flashcard": undefined;
     "Learn": undefined
 };

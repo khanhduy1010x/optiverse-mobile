@@ -1,3 +1,5 @@
+import { Tag } from './Tag.entity';
+
 export enum TaskStatusType {
   pending = 'pending',
   completed = 'completed',
@@ -27,7 +29,8 @@ export type Task = {
   createdAt: number;
   updatedAt: number;
 
-  taskEvents: TaskEvent[]
+  taskEvents: TaskEvent[];
+  tags?: Tag[];
 };
 
 export type TaskEvent = {
@@ -49,4 +52,5 @@ export type TaskInput = {
   endTime?: number;
   repeatType?: EventRepeatType;
   repeatDays?: number[];
+  tags?: string[]; // tag ids
 }

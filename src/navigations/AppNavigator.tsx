@@ -25,6 +25,7 @@ import Icon from '../components/common/Icon/Icon.component';
 import FlashcardList from '@/pages/Flashcard/FlashcardList.page';
 import AddFlashcard from '@/pages/Flashcard/AddFlashcard.page';
 import EditFlashcard from '@/pages/Flashcard/EditFlashcard.page';
+import UpdateFlashcard from '@/pages/Flashcard/UpdateFlashcard.page';
 import LearnFlashcard from '@/pages/Flashcard/Learn.page';
 
 import { navigationRef } from './navigationRef';
@@ -75,6 +76,7 @@ function FlashcardStackScreen() {
       <FlashcardStack.Screen name="Deck List" component={DeckList} />
       <FlashcardStack.Screen name="Flashcard List" component={FlashcardList} />
       <FlashcardStack.Screen name="Add Flashcard" component={AddFlashcard} />
+      <FlashcardStack.Screen name="Update Flashcard" component={UpdateFlashcard} />
       <FlashcardStack.Screen name="Edit Flashcard" component={EditFlashcard} />
       <FlashcardStack.Screen name='Learn' component={LearnFlashcard} options={{
         ...TransitionPresets.SlideFromRightIOS

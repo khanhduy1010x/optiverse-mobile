@@ -9,16 +9,25 @@ export function useDeck() {
   useEffect(() => {
     const obs = repo.observeDeckList();
     if (obs?.subscribe) {
-      const sub = obs.subscribe((models: FlashcardDeck[]) =>
-        setItems(models.map(m => ({
-          id: m.id,
-          title: m.title,
-          description: m.description,
-          nextReview: m.nextReview,
-          updatedAt: m.updatedAt,
-          flashcards: m.flashcards,
-        })))
-      );
+      const sub = obs.subscribe((models: any[]) => {
+        (async () => {
+          try {
+            // Delegate to repository to ensure counts and tags are included
+            const list = await repo.listDeck();
+            setItems(list);
+          } catch {
+            // Fallback mapping if repo.listDeck() fails
+            setItems(models.map((m: any) => ({
+              id: m.id,
+              title: m.title,
+              description: m.description,
+              nextReview: m.nextReview,
+              updatedAt: m.updatedAt,
+              flashcards: m.flashcards,
+            })));
+          }
+        })();
+      });
       return () => sub.unsubscribe?.();
     }
     repo.listDeck().then(setItems);
@@ -26,9 +35,23 @@ export function useDeck() {
 
   return {
     items,
-    getList: () => repo.listDeck(),
-    createDeck: (input: FlashcardDeckInput) => repo.createDeck(input),
-    updateDeck: (id: string, input: FlashcardDeckInput) => repo.updateDeck(id, input),
+    getList: async () => {
+      const list = await repo.listDeck();
+      setItems(list);
+      return list;
+    },
+    createDeck: async (input: FlashcardDeckInput) => {
+      const result = await repo.createDeck(input);
+      const list = await repo.listDeck();
+      setItems(list);
+      return result;
+    },
+    updateDeck: async (id: string, input: FlashcardDeckInput) => {
+      const result = await repo.updateDeck(id, input);
+      const list = await repo.listDeck();
+      setItems(list);
+      return result;
+    },
     removeDeck: (id: string) => repo.deleteDeck(id),
   };
 }

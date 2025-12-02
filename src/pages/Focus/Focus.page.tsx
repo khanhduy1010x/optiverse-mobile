@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert, Animated, Easing, ScrollView } from 'react-native';
 import COLORS from '@/constants/colors.constant';
 import Icon from '@/components/common/Icon/Icon.component';
 import { Accelerometer } from 'expo-sensors';
@@ -9,6 +9,8 @@ import { useNavigation } from '@react-navigation/native';
 import { useAppDispatch, useAppSelector } from '@/redux/hook';
 import { setBaseCountdownMs, setMode } from '@/redux/slices/focusTimer.slice';
 import { focusTimerEngine } from '@/services/focusTimerEngine';
+import TagPicker from '@/components/task/TagPicker.component';
+import { container } from '@/depend_inject/container';
 
 type FocusMode = 'countUp' | 'countDown';
 
@@ -19,8 +21,11 @@ export default function Focus() {
   const timer = useAppSelector((s) => s.focusTimer);
 
   const [isCountdownModalOpen, setCountdownModalOpen] = useState(false);
+  const [countdownHoursInput, setCountdownHoursInput] = useState('0');
   const [countdownMinutesInput, setCountdownMinutesInput] = useState('25');
   const [countdownSecondsInput, setCountdownSecondsInput] = useState('0');
+  const [currentTagIds, setCurrentTagIds] = useState<string[]>([]);
+  const hasSyncedForSessionRef = useRef<string | null>(null);
 
   // Concentric rings animation
   const ring1 = useRef(new Animated.Value(0)).current;
@@ -96,20 +101,62 @@ export default function Focus() {
   const handleOpenCountdownModal = () => {
     // Prefill inputs from current baseCountdownMs
     const totalSeconds = Math.max(0, Math.floor(timer.baseCountdownMs / 1000));
-    const minutes = Math.floor(totalSeconds / 60);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
+    setCountdownHoursInput(String(hours));
     setCountdownMinutesInput(String(minutes));
     setCountdownSecondsInput(String(seconds));
     setCountdownModalOpen(true);
   };
 
+  // Sync preselected tags once the session persists, otherwise load existing tags
+  useEffect(() => {
+    const syncOrLoad = async () => {
+      try {
+        if (timer.hasPersistedStart && timer.currentSessionId) {
+          // Ensure we only run once per session id
+          if (hasSyncedForSessionRef.current !== timer.currentSessionId) {
+            if (currentTagIds.length > 0) {
+              // Persist the preselected tags to this new session
+              await container.focusRepo.updateTags(timer.currentSessionId, currentTagIds);
+            } else {
+              // No local preselection; load whatever the repo has
+              const tags = await container.focusRepo.getTags(timer.currentSessionId);
+              setCurrentTagIds(tags.map(t => t.id));
+            }
+            hasSyncedForSessionRef.current = timer.currentSessionId;
+          }
+        } else {
+          // Reset sync marker when not persisted or no session
+          hasSyncedForSessionRef.current = null;
+        }
+      } catch {
+        // On any failure, do not clear local selection
+      }
+    };
+    syncOrLoad();
+  }, [timer.hasPersistedStart, timer.currentSessionId]);
+
   const applyCountdownSettings = () => {
-    const minutes = Math.max(0, parseInt(countdownMinutesInput || '0', 10));
-    const secondsRaw = Math.max(0, parseInt(countdownSecondsInput || '0', 10));
-    const seconds = Math.min(59, secondsRaw);
-    const totalMs = (minutes * 60 + seconds) * 1000;
-    if (totalMs <= 0) {
-      Alert.alert('Invalid duration', 'Please set a duration greater than 0.');
+    const rawHours = Math.max(0, parseInt(countdownHoursInput || '0', 10));
+    const rawMinutes = Math.max(0, parseInt(countdownMinutesInput || '0', 10));
+    const rawSeconds = Math.max(0, parseInt(countdownSecondsInput || '0', 10));
+
+    // Normalize seconds into minutes and minutes into hours
+    const extraMinutesFromSeconds = Math.floor(rawSeconds / 60);
+    const normalizedSeconds = rawSeconds % 60;
+
+    let normalizedMinutes = rawMinutes + extraMinutesFromSeconds;
+    const extraHoursFromMinutes = Math.floor(normalizedMinutes / 60);
+    normalizedMinutes = normalizedMinutes % 60;
+
+    const normalizedHours = rawHours + extraHoursFromMinutes;
+
+    const totalMs = ((normalizedHours * 3600) + (normalizedMinutes * 60) + normalizedSeconds) * 1000;
+    const MIN_MS = 5 * 60 * 1000; // minimum 5 minutes
+    if (totalMs < MIN_MS) {
+      Alert.alert('Invalid duration', 'Please set at least 5 minutes.');
       return;
     }
     dispatch(setBaseCountdownMs(totalMs));
@@ -149,7 +196,7 @@ export default function Focus() {
           { label: 'History', onPress: () => navigation.navigate('FocusList') },
         ]
       }}></Header>
-      <View style={styles.contentContainer}>
+      <ScrollView contentContainerStyle={styles.contentContainer}>
 
         <View style={styles.circleContainer}>
           {/* Pulsing concentric rings */}
@@ -162,7 +209,44 @@ export default function Focus() {
           </View>
         </View>
 
-        <Text style={styles.timerText}>{formattedTime}</Text>
+        <TouchableOpacity
+          style={styles.timerRow}
+          onPress={() => {
+            if (timer.mode === 'countDown') {
+              handleOpenCountdownModal();
+            }
+          }}
+          accessibilityLabel="Edit countdown"
+          activeOpacity={0.7}
+        >
+          <Text style={styles.timerText}>{formattedTime}</Text>
+          {timer.mode === 'countDown' && !timer.isRunning && (
+            <View style={{ marginLeft: 8 }}>
+              <Icon name={'openInNew'} size={18} color={COLORS.black300} />
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {/* Tags editor for the current session */}
+        <View style={{ width: '100%' }}>
+          <TagPicker
+            title={'Tags'}
+            selected={currentTagIds}
+            onChange={async (ids) => {
+              // Always update local state so UI reflects selection immediately
+              setCurrentTagIds(ids);
+              // Persist only when the session has an id and has persisted
+              if (!timer.currentSessionId || !timer.hasPersistedStart) {
+                return;
+              }
+              try {
+                await container.focusRepo.updateTags(timer.currentSessionId!, ids);
+              } catch (e) {
+                Alert.alert('Error', 'Failed to update tags');
+              }
+            }}
+          />
+        </View>
 
         <View style={styles.controlsRow}>
           <TouchableOpacity
@@ -188,12 +272,24 @@ export default function Focus() {
           </TouchableOpacity>
         </View>
 
+        
+
         {isCountdownModalOpen && (
           <Modal transparent animationType="fade" visible={isCountdownModalOpen} onRequestClose={() => setCountdownModalOpen(false)}>
             <Pressable style={styles.modalOverlay} onPress={() => setCountdownModalOpen(false)}>
               <Pressable style={styles.modalCard} onPress={() => { }}>
                 <Text style={styles.modalTitle}>Set countdown</Text>
                 <View style={styles.modalInputsRow}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.inputLabel}>Hours</Text>
+                    <TextInput
+                      style={styles.inputField}
+                      value={countdownHoursInput}
+                      onChangeText={(t) => setCountdownHoursInput(t.replace(/[^0-9]/g, ''))}
+                      keyboardType="numeric"
+                      placeholder="0"
+                    />
+                  </View>
                   <View style={styles.inputGroup}>
                     <Text style={styles.inputLabel}>Minutes</Text>
                     <TextInput
@@ -228,7 +324,7 @@ export default function Focus() {
             </Pressable>
           </Modal>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -239,12 +335,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white900,
   },
   contentContainer: {
-    flex: 1,
     backgroundColor: COLORS.white900,
-    padding: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 24,
+    justifyContent: 'flex-start',
+    gap: 20,
   },
   circleContainer: {
     width: 240,
@@ -277,6 +373,10 @@ const styles = StyleSheet.create({
     fontSize: 40,
     fontWeight: '700',
     color: COLORS.black700,
+  },
+  timerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   controlsRow: {
     width: '100%',

@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from "@nozbe/watermelondb";
 
 export const schema = appSchema({
-  version: 6,
+  version: 11,
   tables: [
     tableSchema({
       name: "tasks",
@@ -101,6 +101,38 @@ export const schema = appSchema({
         { name: "target_ms", type: "number", isOptional: true },
         { name: "auto_start", type: "boolean" },
         { name: "status", type: "string" },
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
+    }),
+    tableSchema({
+      name: "tags",
+      columns: [
+        { name: "title", type: "string", isOptional: false },
+        { name: "color", type: "string", isOptional: true },
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
+    }),
+    tableSchema({
+      name: "task_tags",
+      columns: [
+        { name: "task_id", type: "string", isIndexed: true },
+        { name: "tag_id", type: "string", isIndexed: true },
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
+    }),
+    tableSchema({
+      name: "deck_tags",
+      columns: [
+        { name: "deck_id", type: "string", isIndexed: true },
+        { name: "tag_id", type: "string", isIndexed: true },
+        { name: "updated_at", type: "number", isIndexed: true },
+      ],
+    }),
+    tableSchema({
+      name: "focus_tags",
+      columns: [
+        { name: "focus_id", type: "string", isIndexed: true },
+        { name: "tag_id", type: "string", isIndexed: true },
         { name: "updated_at", type: "number", isIndexed: true },
       ],
     }),

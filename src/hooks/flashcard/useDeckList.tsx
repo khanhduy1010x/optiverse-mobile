@@ -12,6 +12,8 @@ export const useDeckList = ({ navigation }: any) => {
   const [modalTooltipVisible, setModalTooltipVisible] = useState(false);
   const [selectedDeck, setSelectedDeck] = useState<FlashcardDeck | undefined>();
   const [title, setTitle] = useState('');
+  const [createTagIds, setCreateTagIds] = useState<string[]>([]);
+  const [updateTagIds, setUpdateTagIds] = useState<string[]>([]);
   const { items, createDeck, updateDeck, removeDeck, getList } = useDeck();
   const [decks, setDecks] = useState<FlashcardDeck[]>([])
 
@@ -35,6 +37,7 @@ export const useDeckList = ({ navigation }: any) => {
       onLongPress={() => {
         setSelectedDeck(item)
         setTitle(item.title)
+        setUpdateTagIds((item.tags || []).map(t => t.id))
         setModalTooltipVisible(true);
       }}
     />
@@ -46,9 +49,11 @@ export const useDeckList = ({ navigation }: any) => {
     }
 
     await createDeck({
-      title
+      title,
+      tags: createTagIds
     })
     setTitle('');
+    setCreateTagIds([]);
     setModalCreateVisible(false);
   }
 
@@ -58,13 +63,22 @@ export const useDeckList = ({ navigation }: any) => {
       return;
     }
 
-    await updateDeck(selectedDeck.id, {
-      title: title
-    })
-
-    setTitle('');
-    setSelectedDeck(undefined);
-    setModalUpdateVisible(false);
+    try {
+      await updateDeck(selectedDeck.id, {
+        title: title,
+        tags: updateTagIds
+      });
+      // Immediately refresh local list state so UI reflects the update
+      await fetchDecks();
+      setTitle('');
+      setSelectedDeck(undefined);
+      setUpdateTagIds([]);
+      setModalUpdateVisible(false);
+    } catch (err) {
+      console.error('Failed to update deck:', err);
+      // Keep modal open so user can retry, but you can also close:
+      // setModalUpdateVisible(false);
+    }
   }
 
   const handleDeleteSubmit = async () => {
@@ -83,6 +97,10 @@ export const useDeckList = ({ navigation }: any) => {
     renderItem,
     title,
     setTitle,
+    createTagIds,
+    setCreateTagIds,
+    updateTagIds,
+    setUpdateTagIds,
     modalCreateVisible,
     setModalCreateVisible,
     modalUpdateVisible,
@@ -96,5 +114,6 @@ export const useDeckList = ({ navigation }: any) => {
     handleUpdateSubmit,
     handleDeleteSubmit,
     decks,
+    refreshDecks: fetchDecks,
   }
 }

@@ -1,3 +1,5 @@
+import { Tag } from './Tag.entity';
+
 export type FlashcardDeck = {
   id: string; 
   title: string;
@@ -5,6 +7,12 @@ export type FlashcardDeck = {
   nextReview: number;
   updatedAt: number;
 
+  // Aggregated counts for UI
+  newCount?: number;
+  learningCount?: number;
+  reviewingCount?: number;
+
+  tags?: Tag[];
   flashcards: Flashcard[];
 };
 
@@ -38,6 +46,7 @@ export type Review = {
 export type FlashcardDeckInput = {
   title: string;
   description?: string;
+  tags?: string[]; // tag ids
 }
 
 export type FlashcardInput = {

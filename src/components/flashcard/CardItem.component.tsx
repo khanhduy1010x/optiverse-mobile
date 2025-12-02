@@ -15,6 +15,13 @@ export const DeckItem: React.FC<DeckItemProps> = ({ item, ...props }) => {
     const second = Math.floor(timeDifference / 1000);
     return timeDifference > 0 ? formatElapsedTime(second) : 'Now';
   }
+  // Prefer repository-provided aggregates; fallback to local calc if needed
+  const fallbackNew = (item.flashcards || []).filter(fc => (fc.reviewCount || 0) < 5).length;
+  const fallbackLearning = (item.flashcards || []).filter(fc => (fc.reviewCount || 0) >= 5 && (fc.reviewCount || 0) < 15).length;
+  const fallbackReviewing = (item.flashcards || []).filter(fc => (fc.reviewCount || 0) >= 15).length;
+  const newCount = item.newCount ?? fallbackNew;
+  const learningCount = item.learningCount ?? fallbackLearning;
+  const reviewingCount = item.reviewingCount ?? fallbackReviewing;
 
   return (
     <TouchableOpacity style={deckStyles.card} {...props}>
@@ -22,23 +29,33 @@ export const DeckItem: React.FC<DeckItemProps> = ({ item, ...props }) => {
         <Text style={deckStyles.title}>{item.title}</Text>
         <Text style={deckStyles.lastReview}>Next review: {getNextReviewTime()}</Text>
       </View>
-      {/* <View style={deckStyles.cardFooter}>
-        <View style={[deckStyles.footerItem, {
-          backgroundColor: COLORS.red700
-        }]}>
+      {Array.isArray(item.tags) && item.tags.length > 0 && (
+        <View style={deckStyles.tagRow}>
+          {item.tags.map(tag => (
+            <View
+              key={tag.id}
+              style={[
+                deckStyles.tagChip,
+                tag.color ? { borderColor: tag.color, backgroundColor: `${tag.color}22` } : {}
+              ]}
+            >
+              <View style={[deckStyles.tagDot, { backgroundColor: tag.color || COLORS.black300 }]} />
+              <Text style={deckStyles.tagText}>{tag.title}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={deckStyles.cardFooter}>
+        <View style={[deckStyles.footerItem, { backgroundColor: COLORS.red700 }]}>
           <Text style={deckStyles.footerText}>{newCount} New</Text>
         </View>
-        <View style={[deckStyles.footerItem, {
-          backgroundColor: COLORS.green700
-        }]}>
+        <View style={[deckStyles.footerItem, { backgroundColor: COLORS.green700 }]}>
           <Text style={deckStyles.footerText}>{learningCount} Learning</Text>
         </View>
-        <View style={[deckStyles.footerItem, {
-          backgroundColor: COLORS.yellow700
-        }]}>
+        <View style={[deckStyles.footerItem, { backgroundColor: COLORS.yellow700 }]}>
           <Text style={deckStyles.footerText}>{reviewingCount} Reviewing</Text>
         </View>
-      </View> */}
+      </View>
     </TouchableOpacity>
   );
 };
@@ -79,6 +96,24 @@ const deckStyles = StyleSheet.create({
     fontSize: 12,
     color: 'gray',
   },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tagChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 16,
+    backgroundColor: COLORS.white900,
+  },
+  tagDot: { width: 8, height: 8, borderRadius: 4 },
+  tagText: { color: COLORS.black700, fontSize: 12 },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',

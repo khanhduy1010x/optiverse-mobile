@@ -14,7 +14,7 @@ export const useFlashcardList = ({ navigation, route }: any) => {
   const [modalDeleteVisible, setModalDeleteVisible] = useState(false);
   const [modalTooltipVisible, setModalTooltipVisible] = useState(false);
   const [selectedFlashcard, setSelectedFlashcard] = useState<Flashcard | undefined>();
-  const { items, getDeck, removeFlashcard, importFlashcards } = useFlashcard(deckId);
+  const { items, getDeck, removeFlashcard, importFlashcards, updateFlashcard } = useFlashcard(deckId);
   const { pickFile, sheetData, resetPickFile } = usePickFile();
 
   const [deck, setDeck] = useState<FlashcardDeck>();
@@ -28,8 +28,9 @@ export const useFlashcardList = ({ navigation, route }: any) => {
 
   const categoryFlashcards = () => {
     const currentTime = Date.now();
-    const dueFlashcards = items.filter(fc => fc.nextReview <= currentTime);
-    const learnedFlashcards = items.filter(fc => fc.nextReview > currentTime);
+    // Treat missing or zero nextReview as due (unscheduled/new cards)
+    const dueFlashcards = items.filter(fc => (fc.nextReview ?? 0) <= currentTime);
+    const learnedFlashcards = items.filter(fc => (fc.nextReview ?? 0) > currentTime);
     setDueFlashcards(dueFlashcards);
     setLearnedFlashcards(learnedFlashcards);
   }
@@ -115,6 +116,15 @@ export const useFlashcardList = ({ navigation, route }: any) => {
     setModalDeleteVisible(false);
   }
 
+  const handleOpenUpdateFlashcard = (flashcard: Flashcard) => {
+    navigation.navigate('Update Flashcard', {
+      flashcard,
+      onUpdate: async (input: FlashcardInput) => {
+        await updateFlashcard(flashcard.id, input);
+      }
+    });
+  }
+
   return {
     renderItem,
     renderHeader,
@@ -127,6 +137,7 @@ export const useFlashcardList = ({ navigation, route }: any) => {
     learnedFlashcards,
     deck,
     handleDeleteSubmit,
+    handleOpenUpdateFlashcard,
     pickFile
   }
 }

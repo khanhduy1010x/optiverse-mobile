@@ -1,3 +1,5 @@
+import { Tag } from './Tag.entity';
+
 export type FocusMode = 'countUp' | 'countDown';
 
 export enum FocusSessionStatus {
@@ -15,6 +17,7 @@ export type FocusSession = {
   autoStart: boolean;
   status: FocusSessionStatus;
   updatedAt: number;
+  tags?: Tag[];
 };
 
 export type FocusSessionStartInput = {
