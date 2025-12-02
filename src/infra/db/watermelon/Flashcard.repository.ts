@@ -211,12 +211,45 @@ export class FlashcardRepository implements IFlashcardRepository {
     const subsubItems = await this.reviewCol.query(Q.where('flashcard_id', Q.oneOf(subItems.map(i => i.id)))).fetch();
     const pivots = await this.pivotCol.query(Q.where('deck_id', id)).fetch();
 
+    // Step 1: Sync all records if they have pending changes
+    await wmelonDb.write(async () => {
+      const getStatus = (m: any) => ((m as any)?._raw?._status ?? 'synced') as string;
+
+      if (getStatus(item) !== 'synced' && (item as any).markAsSynced) {
+        await (item as any).markAsSynced();
+      }
+
+      for (const sub of subItems) {
+        if (getStatus(sub) !== 'synced' && (sub as any).markAsSynced) {
+          await (sub as any).markAsSynced();
+        }
+      }
+
+      for (const subsub of subsubItems) {
+        if (getStatus(subsub) !== 'synced' && (subsub as any).markAsSynced) {
+          await (subsub as any).markAsSynced();
+        }
+      }
+
+      for (const p of pivots) {
+        if (getStatus(p) !== 'synced' && (p as any).markAsSynced) {
+          await (p as any).markAsSynced();
+        }
+      }
+    });
+
+    // Step 2: Fetch clean references and delete
+    const refreshedItem = await this.deckCol.find(id);
+    const refreshedSubItems = await this.flashcardCol.query(Q.where('deck_id', id)).fetch();
+    const refreshedSubSubItems = await this.reviewCol.query(Q.where('flashcard_id', Q.oneOf(refreshedSubItems.map(i => i.id)))).fetch();
+    const refreshedPivots = await this.pivotCol.query(Q.where('deck_id', id)).fetch();
+
     await wmelonDb.write(async () => {
       const deletions = [
-        ...subsubItems.map(i => i.prepareDestroyPermanently()),
-        ...subItems.map(i => i.prepareDestroyPermanently()),
-        ...pivots.flatMap(p => [p.prepareMarkAsDeleted(), p.prepareDestroyPermanently()]),
-        item.prepareDestroyPermanently(),
+        ...refreshedSubSubItems.map(i => i.prepareDestroyPermanently()),
+        ...refreshedSubItems.map(i => i.prepareDestroyPermanently()),
+        ...refreshedPivots.map(p => p.prepareDestroyPermanently()),
+        refreshedItem.prepareDestroyPermanently(),
       ];
       await wmelonDb.batch(...deletions);
     });

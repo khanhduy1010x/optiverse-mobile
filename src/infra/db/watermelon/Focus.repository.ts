@@ -116,11 +116,31 @@ export class FocusRepository implements IFocusRepository {
 
   async delete(id: string): Promise<void> {
     const pivots = await this.pivotCol.query(Q.where('focus_id', id)).fetch();
+    const session = await this.col.find(id);
+
+    // Step 1: Sync the session and all related pivot records if they have pending changes
     await wmelonDb.write(async () => {
-      const session = await this.col.find(id);
+      const sessionStatus = ((session as any)?._raw?._status ?? 'synced') as string;
+      if (sessionStatus !== 'synced' && (session as any).markAsSynced) {
+        await (session as any).markAsSynced();
+      }
+
+      for (const pivot of pivots) {
+        const pivotStatus = ((pivot as any)?._raw?._status ?? 'synced') as string;
+        if (pivotStatus !== 'synced' && (pivot as any).markAsSynced) {
+          await (pivot as any).markAsSynced();
+        }
+      }
+    });
+
+    // Step 2: Fetch clean references and delete
+    const refreshedSession = await this.col.find(id);
+    const refreshedPivots = await this.pivotCol.query(Q.where('focus_id', id)).fetch();
+
+    await wmelonDb.write(async () => {
       const deletions = [
-        ...pivots.flatMap(p => [p.prepareMarkAsDeleted(), p.prepareDestroyPermanently()]),
-        session.prepareDestroyPermanently(),
+        ...refreshedPivots.map(p => p.prepareDestroyPermanently()),
+        refreshedSession.prepareDestroyPermanently(),
       ];
       await wmelonDb.batch(...deletions);
     });

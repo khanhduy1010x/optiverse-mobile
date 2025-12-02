@@ -199,6 +199,36 @@ export class TaskRepository implements ITaskRepository {
     const now = Date.now();
 
     const task = await this.col.find(id);
+    
+    // Pre-sync task if it has pending changes
+    const taskStatus = ((task as any)?._raw?._status ?? 'synced') as string;
+    if (taskStatus !== 'synced' && (task as any).markAsSynced) {
+      await wmelonDb.write(async () => {
+        await (task as any).markAsSynced();
+      });
+    }
+
+    // Pre-sync existing pivot records if they have pending changes
+    if (Array.isArray(input.tags)) {
+      const existingPivots = await this.pivotCol.query(Q.where('task_id', id)).fetch();
+      const pivotsToSync = existingPivots.filter(p => {
+        const pivotStatus = ((p as any)?._raw?._status ?? 'synced') as string;
+        return pivotStatus !== 'synced';
+      });
+
+      if (pivotsToSync.length > 0) {
+        await wmelonDb.write(async () => {
+          for (const pivot of pivotsToSync) {
+            if ((pivot as any).markAsSynced) {
+              await (pivot as any).markAsSynced();
+            }
+          }
+        });
+      }
+    }
+
+    // Fetch clean references after syncing
+    const refreshedTask = await this.col.find(id);
     const existingEvent = await this.eventCol
       .query(Q.where('task_id', id))
       .fetch()
@@ -214,7 +244,7 @@ export class TaskRepository implements ITaskRepository {
 
     let eventId = existingEvent?.id ?? '';
 
-    const taskPatch = task.prepareUpdate((rec: TaskModel) => {
+    const taskPatch = refreshedTask.prepareUpdate((rec: TaskModel) => {
       rec.title = input.title;
       rec.description = input.description ?? '';
       rec.priority = input.priority;
@@ -287,9 +317,8 @@ export class TaskRepository implements ITaskRepository {
       for (const tagId of toRemove) {
         const pivot = existingPivots.find(p => p.tagId === tagId);
         if (pivot) {
-          const del = pivot.prepareMarkAsDeleted();
           const destroy = pivot.prepareDestroyPermanently();
-          patches.push(del, destroy);
+          patches.push(destroy);
         }
       }
     }
@@ -307,11 +336,37 @@ export class TaskRepository implements ITaskRepository {
     const events = await this.eventCol.query(Q.where('task_id', id)).fetch();
     const pivots = await this.pivotCol.query(Q.where('task_id', id)).fetch();
 
+    // Step 1: Sync all records if they have pending changes
+    await wmelonDb.write(async () => {
+      const getStatus = (m: any) => ((m as any)?._raw?._status ?? 'synced') as string;
+
+      if (getStatus(task) !== 'synced' && (task as any).markAsSynced) {
+        await (task as any).markAsSynced();
+      }
+
+      for (const event of events) {
+        if (getStatus(event) !== 'synced' && (event as any).markAsSynced) {
+          await (event as any).markAsSynced();
+        }
+      }
+
+      for (const pivot of pivots) {
+        if (getStatus(pivot) !== 'synced' && (pivot as any).markAsSynced) {
+          await (pivot as any).markAsSynced();
+        }
+      }
+    });
+
+    // Step 2: Fetch clean references and delete
+    const refreshedTask = await this.col.find(id);
+    const refreshedEvents = await this.eventCol.query(Q.where('task_id', id)).fetch();
+    const refreshedPivots = await this.pivotCol.query(Q.where('task_id', id)).fetch();
+
     await wmelonDb.write(async () => {
       const deletions = [
-        ...events.map(ev => ev.prepareDestroyPermanently()),
-        ...pivots.flatMap(p => [p.prepareMarkAsDeleted(), p.prepareDestroyPermanently()]),
-        task.prepareDestroyPermanently(),
+        ...refreshedEvents.map(ev => ev.prepareDestroyPermanently()),
+        ...refreshedPivots.map(p => p.prepareDestroyPermanently()),
+        refreshedTask.prepareDestroyPermanently(),
       ];
       await wmelonDb.batch(...deletions);
     });
