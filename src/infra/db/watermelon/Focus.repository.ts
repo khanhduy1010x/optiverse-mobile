@@ -128,6 +128,29 @@ export class FocusRepository implements IFocusRepository {
 
   async updateTags(id: string, tagIds: string[]): Promise<void> {
     const now = Date.now();
+
+    // Step 1: Clean up any pending changes on the session and related pivot records
+    await wmelonDb.write(async () => {
+      const session = await this.col.find(id);
+      const status = ((session as any)?._raw?._status ?? 'synced') as string;
+      
+      if (status !== 'synced' && (session as any).markAsSynced) {
+        await (session as any).markAsSynced();
+      }
+
+      // Also sync existing pivot records
+      const existingPivots = await this.pivotCol.query(Q.where('focus_id', id)).fetch();
+      for (const pivot of existingPivots) {
+        const pivotStatus = ((pivot as any)?._raw?._status ?? 'synced') as string;
+        if (pivotStatus !== 'synced' && (pivot as any).markAsSynced) {
+          await (pivot as any).markAsSynced();
+        }
+      }
+    });
+
+    // Step 2: Fetch the session again after syncing to get clean reference
+    const session = await this.col.find(id);
+
     const existingPivots = await this.pivotCol.query(Q.where('focus_id', id)).fetch();
     const existingTagIds = new Set(existingPivots.map(p => p.tagId));
     const newTagIds = new Set(tagIds);
@@ -136,6 +159,12 @@ export class FocusRepository implements IFocusRepository {
     const toRemove = [...existingTagIds].filter(t => !newTagIds.has(t));
 
     const patches: any[] = [];
+
+    // Update the session's updatedAt timestamp
+    const sessionPatch = session.prepareUpdate((rec) => {
+      rec.updatedAt = now;
+    });
+    patches.push(sessionPatch);
 
     for (const tagId of toAdd) {
       const pivotId = uuidv4();
@@ -151,7 +180,8 @@ export class FocusRepository implements IFocusRepository {
     for (const tagId of toRemove) {
       const pivot = existingPivots.find(p => p.tagId === tagId);
       if (pivot) {
-        patches.push(pivot.prepareMarkAsDeleted(), pivot.prepareDestroyPermanently());
+        const destroy = pivot.prepareDestroyPermanently();
+        patches.push(destroy);
       }
     }
 

@@ -28,6 +28,8 @@ export default function FocusList({ navigation }: any) {
   const [filterSelectedTags, setFilterSelectedTags] = React.useState<string[]>([]);
   const [filterModalVisible, setFilterModalVisible] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [editingSessionId, setEditingSessionId] = React.useState<string | null>(null);
+  const [editingSessionTags, setEditingSessionTags] = React.useState<string[]>([]);
 
   const sections = useMemo(() => {
     const filtered = (filterSelectedTags.length > 0)
@@ -62,39 +64,69 @@ export default function FocusList({ navigation }: any) {
     ]);
   }, [remove, refresh]);
 
+  const handleOpenEditTags = useCallback((item: FocusSession) => {
+    setEditingSessionId(item.id);
+    setEditingSessionTags((item.tags ?? []).map(t => t.id));
+  }, []);
+
+  const handleSaveTagsEdit = useCallback(async () => {
+    if (editingSessionId) {
+      await updateTags(editingSessionId, editingSessionTags);
+      await refresh();
+      setEditingSessionId(null);
+      setEditingSessionTags([]);
+    }
+  }, [editingSessionId, editingSessionTags, updateTags, refresh]);
+
   const renderItem = ({ item }: { item: FocusSession }) => {
     const isCountdown = item.mode === 'countDown';
     const iconName = isCountdown ? 'hourglass' : 'clock';
     const duration = formatDuration(item.elapsedMs ?? (isCountdown ? item.targetMs : undefined));
 
     return (
-      <TouchableOpacity onLongPress={() => confirmDelete(item)}>
-        <View style={styles.card}>
-          <View style={styles.cardLeft}>
-            <View style={[styles.iconBadge, { backgroundColor: COLORS.black50 }] }>
-              <Icon name={iconName} size={18} color={COLORS.black700} />
-            </View>
-            <View style={{ gap: 4 }}>
-              <Text style={styles.cardTitle}>{isCountdown ? 'Countdown' : 'Count up'} • {duration}</Text>
-              <Text style={styles.cardMeta}><Text style={{ fontWeight: '700' }}>Started: </Text>{formatShortDateTime(item.startTime)}</Text>
-              {item.endTime && (
-                <Text style={styles.cardMeta}><Text style={{ fontWeight: '700' }}>Ended: </Text>{formatShortDateTime(item.endTime)}</Text>
-              )}
-              {item.autoStart && <Text style={styles.cardMeta}>Auto-start</Text>}
-              <View style={{ marginTop: 8 }}>
-                <TagPicker
-                  title={'Tags'}
-                  selected={(item.tags ?? []).map(t => t.id)}
-                  onChange={async (ids) => {
-                    await updateTags(item.id, ids);
-                    await refresh();
-                  }}
-                />
+      <View style={styles.cardWrapper}>
+        <TouchableOpacity 
+          style={{ flex: 1 }}
+          onLongPress={() => confirmDelete(item)}
+          activeOpacity={0.7}
+        >
+          <View style={styles.card}>
+            <View style={styles.cardLeft}>
+              <View style={[styles.iconBadge, { backgroundColor: COLORS.black50 }] }>
+                <Icon name={iconName} size={18} color={COLORS.black700} />
+              </View>
+              <View style={{ gap: 4, flex: 1 }}>
+                <Text style={styles.cardTitle}>{isCountdown ? 'Countdown' : 'Count up'} • {duration}</Text>
+                <Text style={styles.cardMeta}><Text style={{ fontWeight: '700' }}>Started: </Text>{formatShortDateTime(item.startTime)}</Text>
+                {item.endTime && (
+                  <Text style={styles.cardMeta}><Text style={{ fontWeight: '700' }}>Ended: </Text>{formatShortDateTime(item.endTime)}</Text>
+                )}
+                {item.autoStart && <Text style={styles.cardMeta}>Auto-start</Text>}
               </View>
             </View>
           </View>
-        </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+        
+        {/* Tags Section - Separate from delete area */}
+        <TouchableOpacity 
+          style={{ marginHorizontal: 8, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8 }}
+          onPress={() => handleOpenEditTags(item)}
+        >
+          <View style={styles.tagsContainer}>
+            {(item.tags ?? []).length > 0 ? (
+              (item.tags ?? []).map(tag => (
+                <View key={tag.id} style={[styles.tagChip, tag.color ? { backgroundColor: 'none', borderColor: tag.color } : {}]}>
+                  <Text style={[styles.tagChipText, tag.color ? { color: tag.color } : {}]}>{tag.title}</Text>
+                </View>
+              ))
+            ) : (
+              <View style={styles.addTagPlaceholder}>
+                <Text style={styles.addTagPlaceholderText}>+ Add tags</Text>
+              </View>
+            )}
+          </View>
+        </TouchableOpacity>
+      </View>
     );
   };
 
@@ -139,6 +171,44 @@ export default function FocusList({ navigation }: any) {
                   }}
                 >
                   <Text style={styles.modalActionText}>Reset</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
+
+      {/* Edit Tags Modal */}
+      {editingSessionId && (
+        <Modal
+          animationType="fade"
+          transparent={true}
+          visible={editingSessionId !== null}
+          onRequestClose={() => setEditingSessionId(null)}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setEditingSessionId(null)}>
+            <Pressable style={styles.editModalCard} onPress={() => {}}>
+              <Text style={styles.modalTitle}>Edit Tags</Text>
+              <Text style={styles.modalSubtitle}>Add or remove tags for this session</Text>
+
+              {/* Tags Picker */}
+              <View style={{ width: '100%', marginVertical: 12 }}>
+                <TagPicker 
+                  title={'Tags'} 
+                  selected={editingSessionTags} 
+                  onChange={setEditingSessionTags} 
+                />
+              </View>
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity 
+                  style={[styles.modalActionBtn, styles.modalActionCancel]} 
+                  onPress={() => setEditingSessionId(null)}
+                >
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.modalActionBtn, styles.modalActionSave]} onPress={handleSaveTagsEdit}>
+                  <Text style={styles.modalActionText}>Save Changes</Text>
                 </TouchableOpacity>
               </View>
             </Pressable>
@@ -191,16 +261,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   card: {
-    marginHorizontal: 8,
     padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.black100,
-    backgroundColor: COLORS.white900,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
     gap: 12,
+  },
+  cardWrapper: {
+    marginHorizontal: 8,
+    marginBottom: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.black100,
+    backgroundColor: COLORS.white900,
+    overflow: 'hidden',
   },
   cardLeft: {
     flexDirection: 'row',
@@ -237,18 +311,90 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 12,
     gap: 8,
   },
-  modalTitle: { fontSize: 18, fontWeight: '700' },
+  editModalCard: {
+    backgroundColor: COLORS.white900,
+    padding: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    gap: 12,
+  },
+  modalTitle: { 
+    fontSize: 18, 
+    fontWeight: '700',
+    color: COLORS.black700,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    color: COLORS.black400,
+  },
   modalSectionTitle: { fontSize: 14, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  modalActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  modalActions: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginTop: 8,
+    gap: 8,
+  },
   modalActionBtn: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: COLORS.red500,
-    marginRight: 8,
     alignItems: 'center'
   },
+  modalActionCancel: { 
+    backgroundColor: COLORS.black50,
+  },
+  modalActionSave: { 
+    backgroundColor: COLORS.green500,
+  },
   modalActionSecondary: { backgroundColor: '#5856d6' },
-  modalActionText: { color: COLORS.white900, fontWeight: '600' },
+  modalActionText: { 
+    color: COLORS.white900, 
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  modalCancelText: {
+    color: COLORS.black700,
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  tagsContainer: { 
+    flexDirection: 'row', 
+    flexWrap: 'wrap', 
+    gap: 8 
+  },
+  tagChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 16,
+  },
+  tagColorDot: { 
+    width: 8, 
+    height: 8, 
+    borderRadius: 4 
+  },
+  tagChipText: { 
+    fontSize: 13, 
+    color: COLORS.black700,
+    fontWeight: '600',
+  },
+  addTagPlaceholder: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: COLORS.black200,
+    borderRadius: 12,
+    backgroundColor: COLORS.black50,
+  },
+  addTagPlaceholderText: {
+    fontSize: 13,
+    color: COLORS.black400,
+    fontWeight: '500',
+  },
 });

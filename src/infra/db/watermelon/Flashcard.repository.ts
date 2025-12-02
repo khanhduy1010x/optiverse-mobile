@@ -117,6 +117,14 @@ export class FlashcardRepository implements IFlashcardRepository {
       await wmelonDb.write(async () => {
         await wmelonDb.batch(deckRec, ...pivotCreates);
       });
+
+      // Since there's no remote sync, immediately mark the new deck as synced
+      try {
+        const created = await this.deckCol.find(deckId);
+        await wmelonDb.write(async () => {
+          await (created as any).markAsSynced?.();
+        });
+      } catch {}
     } catch (e) {
       console.log(e)
     }
@@ -127,15 +135,36 @@ export class FlashcardRepository implements IFlashcardRepository {
   async updateDeck(id: string, input: FlashcardDeckInput): Promise<{ deckId: string; }> {
     const now = Date.now();
 
+    // Step 1: Clean up any pending changes on the deck and related pivot records
+    await wmelonDb.write(async () => {
+      const item = await this.deckCol.find(id);
+      const status = ((item as any)?._raw?._status ?? 'synced') as string;
+      
+      if (status !== 'synced' && (item as any).markAsSynced) {
+        await (item as any).markAsSynced();
+      }
+
+      // Also sync existing pivot records
+      const existingPivots = await this.pivotCol.query(Q.where('deck_id', id)).fetch();
+      for (const pivot of existingPivots) {
+        const pivotStatus = ((pivot as any)?._raw?._status ?? 'synced') as string;
+        if (pivotStatus !== 'synced' && (pivot as any).markAsSynced) {
+          await (pivot as any).markAsSynced();
+        }
+      }
+    });
+
+    // Step 2: Fetch the item again after syncing to get clean reference
     const item = await this.deckCol.find(id);
+
+    const patches: any[] = [];
 
     const itemPatch = item.prepareUpdate((rec: FlashcardDeckModel) => {
       rec.title = input.title;
       rec.description = input.description ?? '';
       rec.updatedAt = now;
     })
-
-    const patches: any[] = [itemPatch];
+    patches.push(itemPatch);
 
     // Replace tag assignments when 'tags' present in input
     if (Array.isArray(input.tags)) {
@@ -160,9 +189,8 @@ export class FlashcardRepository implements IFlashcardRepository {
       for (const tagId of toRemove) {
         const pivot = existingPivots.find(p => p.tagId === tagId);
         if (pivot) {
-          const del = pivot.prepareMarkAsDeleted();
           const destroy = pivot.prepareDestroyPermanently();
-          patches.push(del, destroy);
+          patches.push(destroy);
         }
       }
     }

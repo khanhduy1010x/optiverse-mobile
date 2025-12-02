@@ -63,15 +63,22 @@ export const useDeckList = ({ navigation }: any) => {
       return;
     }
 
-    await updateDeck(selectedDeck.id, {
-      title: title,
-      tags: updateTagIds
-    })
-
-    setTitle('');
-    setSelectedDeck(undefined);
-    setUpdateTagIds([]);
-    setModalUpdateVisible(false);
+    try {
+      await updateDeck(selectedDeck.id, {
+        title: title,
+        tags: updateTagIds
+      });
+      // Immediately refresh local list state so UI reflects the update
+      await fetchDecks();
+      setTitle('');
+      setSelectedDeck(undefined);
+      setUpdateTagIds([]);
+      setModalUpdateVisible(false);
+    } catch (err) {
+      console.error('Failed to update deck:', err);
+      // Keep modal open so user can retry, but you can also close:
+      // setModalUpdateVisible(false);
+    }
   }
 
   const handleDeleteSubmit = async () => {

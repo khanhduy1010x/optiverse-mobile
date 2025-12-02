@@ -35,9 +35,23 @@ export function useDeck() {
 
   return {
     items,
-    getList: () => repo.listDeck(),
-    createDeck: (input: FlashcardDeckInput) => repo.createDeck(input),
-    updateDeck: (id: string, input: FlashcardDeckInput) => repo.updateDeck(id, input),
+    getList: async () => {
+      const list = await repo.listDeck();
+      setItems(list);
+      return list;
+    },
+    createDeck: async (input: FlashcardDeckInput) => {
+      const result = await repo.createDeck(input);
+      const list = await repo.listDeck();
+      setItems(list);
+      return result;
+    },
+    updateDeck: async (id: string, input: FlashcardDeckInput) => {
+      const result = await repo.updateDeck(id, input);
+      const list = await repo.listDeck();
+      setItems(list);
+      return result;
+    },
     removeDeck: (id: string) => repo.deleteDeck(id),
   };
 }

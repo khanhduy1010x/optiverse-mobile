@@ -59,6 +59,18 @@ export class TagRepository implements ITagRepository {
 
   async update(id: string, input: TagInput): Promise<{ tagId: string }> {
     const now = Date.now();
+
+    // Step 1: Clean up any pending changes on the tag
+    await wmelonDb.write(async () => {
+      const rec = await this.col.find(id);
+      const status = ((rec as any)?._raw?._status ?? 'synced') as string;
+      
+      if (status !== 'synced' && (rec as any).markAsSynced) {
+        await (rec as any).markAsSynced();
+      }
+    });
+
+    // Step 2: Fetch the tag again after syncing to get clean reference
     const rec = await this.col.find(id);
     const patch = rec.prepareUpdate((r: TagModel) => {
       if (input.title !== undefined) {
@@ -85,8 +97,12 @@ export class TagRepository implements ITagRepository {
 
     const getStatus = (m: any) => (m?._raw?._status ?? 'synced') as string;
 
+    // Step 1: Sync the tag and all related pivots if they have pending changes
     await wmelonDb.write(async () => {
-      const deletions: any[] = [];
+      const tagStatus = getStatus(tag);
+      if (tagStatus !== 'synced' && (tag as any).markAsSynced) {
+        await (tag as any).markAsSynced();
+      }
 
       const allPivots = [
         ...taskPivots,
@@ -96,19 +112,33 @@ export class TagRepository implements ITagRepository {
 
       for (const p of allPivots) {
         const s = getStatus(p as any);
-        if (s === 'created') {
-          deletions.push(p.prepareDestroyPermanently());
-        } else if (s === 'synced') {
-          deletions.push(p.prepareMarkAsDeleted(), p.prepareDestroyPermanently());
-        } else {
-          // 'updated' or other pending state -> skip to avoid errors
-          // orphan pivot will be cleaned up later once synced
-          // console.log('Skip deleting pivot with pending changes', p.id, s);
+        if (s !== 'synced' && (p as any).markAsSynced) {
+          await (p as any).markAsSynced();
         }
       }
+    });
 
-      // Delete tag permanently (works reliably across repos)
-      deletions.push(tag.prepareDestroyPermanently());
+    // Step 2: Fetch clean references and delete
+    const refreshedTag = await this.col.find(id);
+    const refreshedTaskPivots = await this.pivotCol.query(Q.where('tag_id', id)).fetch();
+    const refreshedDeckPivots = await this.deckPivotCol.query(Q.where('tag_id', id)).fetch();
+    const refreshedFocusPivots = await this.focusPivotCol.query(Q.where('tag_id', id)).fetch();
+
+    await wmelonDb.write(async () => {
+      const deletions: any[] = [];
+
+      const allPivots = [
+        ...refreshedTaskPivots,
+        ...refreshedDeckPivots,
+        ...refreshedFocusPivots,
+      ];
+
+      for (const p of allPivots) {
+        deletions.push(p.prepareDestroyPermanently());
+      }
+
+      // Delete tag permanently
+      deletions.push(refreshedTag.prepareDestroyPermanently());
 
       if (deletions.length > 0) {
         await wmelonDb.batch(...deletions);
