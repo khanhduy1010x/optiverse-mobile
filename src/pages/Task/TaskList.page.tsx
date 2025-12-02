@@ -189,6 +189,13 @@ export default function TaskList({ navigation, route }: any) {
         }}
         refreshing={refreshing}
         onRefresh={refresh}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Icon name={'check'} size={48} color={COLORS.black200} />
+            <Text style={styles.emptyTitle}>No tasks yet</Text>
+            <Text style={styles.emptySubtitle}>Create your first task to get started</Text>
+          </View>
+        }
       />
 
       <ButtonIcon iconName='add'
@@ -567,5 +574,21 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     textAlign: 'center'
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.black700,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.black400,
   },
 });

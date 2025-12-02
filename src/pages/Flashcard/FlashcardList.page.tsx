@@ -6,6 +6,7 @@ import COLORS from '@/constants/colors.constant';
 import { Header } from '@/components/common/Header/Header.component';
 import { useFlashcardList } from '@/hooks/flashcard/useFlashcardList';
 import { DeckItem } from '@/components/flashcard/CardItem.component';
+import Icon from '@/components/common/Icon/Icon.component';
 
 export default function FlashcardList({ navigation, route }: any) {
 
@@ -185,6 +186,15 @@ export default function FlashcardList({ navigation, route }: any) {
           padding: 8,
         }}
         ListHeaderComponent={renderHeader}
+        ListEmptyComponent={
+          filteredDueFlashcards.length === 0 && filteredLearnedFlashcards.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <Icon name={'flashcard'} size={48} color={COLORS.black200} />
+              <Text style={styles.emptyTitle}>No flashcards yet</Text>
+              <Text style={styles.emptySubtitle}>Create your first flashcard to get started</Text>
+            </View>
+          ) : null
+        }
         ListFooterComponent={(() => (filterStatus === 'due' ? null : <FlatList
           data={filteredLearnedFlashcards}
           renderItem={renderItem}
@@ -392,5 +402,21 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     width: '80%',
     marginBottom: 10,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.black700,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.black400,
   },
 });

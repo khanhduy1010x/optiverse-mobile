@@ -227,6 +227,13 @@ export default function FocusList({ navigation }: any) {
         contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
         refreshing={refreshing}
         onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Icon name={'hourglass'} size={48} color={COLORS.black200} />
+            <Text style={styles.emptyTitle}>No focus sessions yet</Text>
+            <Text style={styles.emptySubtitle}>Start a focus session to get started</Text>
+          </View>
+        }
       />
     </View>
   );
@@ -396,5 +403,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.black400,
     fontWeight: '500',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.black700,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.black400,
   },
 });

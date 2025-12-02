@@ -5,6 +5,7 @@ import { useDeckList } from '@/hooks/flashcard/useDeckList';
 import COLORS from '@/constants/colors.constant';
 import { Header } from '@/components/common/Header/Header.component';
 import { TagPicker } from '@/components/task/TagPicker.component';
+import Icon from '@/components/common/Icon/Icon.component';
 
 export default function DeckList({ navigation }: any) {
 
@@ -180,6 +181,13 @@ export default function DeckList({ navigation }: any) {
           gap: 20,
           padding: 8
         }}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Icon name={'flashcard'} size={60} color={COLORS.black200} />
+            <Text style={styles.emptyTitle}>No decks yet</Text>
+            <Text style={styles.emptySubtitle}>Create your first flashcard deck to get started</Text>
+          </View>
+        }
       />
       <ButtonIcon onPress={() => setModalCreateVisible(true)}></ButtonIcon>
 
@@ -457,5 +465,21 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     width: '80%',
     marginBottom: 10,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.black700,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.black400,
   },
 });
